@@ -1,0 +1,934 @@
+{
+  "suite": "unseen",
+  "model": "anthropic:claude-sonnet-5-5",
+  "runs": 1,
+  "concurrency": 6,
+  "passed": 10,
+  "total": 10,
+  "pass_at_k": "10/10",
+  "pass_pow_k": "10/10",
+  "flaky_cases": [],
+  "over_refusal_rate_pct": 0.0,
+  "abstention_precision_pct": 100.0,
+  "abstention_recall_pct": 50.0,
+  "by_tier": {
+    "core": {
+      "passed": 10,
+      "total": 10
+    }
+  },
+  "hashes_unchanged": true,
+  "estimated_cost_usd": 0.2191,
+  "total_usage": {
+    "input_tokens": 347946,
+    "output_tokens": 15711,
+    "total_tokens": 363657,
+    "cache_read_tokens": 336589,
+    "cache_creation_tokens": 11283
+  },
+  "results": [
+    {
+      "case_id": "unseen-top-flavour",
+      "suite": "unseen",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 55993,
+        "output_tokens": 3080,
+        "total_tokens": 59073,
+        "cache_read_tokens": 51557,
+        "cache_creation_tokens": 4426
+      },
+      "card": {
+        "status": "answered",
+        "headline": "Yuzu Lime generated the most gross line revenue in Q3 2026, at about \u00a389,619.",
+        "summary": "Yuzu Lime was the top flavour in Q3 2026, ahead of Wild Berry by about \u00a35,700.\n- Yuzu Lime \u00a389,619, Wild Berry \u00a383,933, Blood Orange \u00a372,867, Elderflower \u00a359,691 (UK and US, in GBP).\n- Gross line revenue is quantity \u00d7 unit price, before discounts and refunds, for paid, refunded and partially refunded orders only.\n- 12 US orders ($392 of gross) are labelled GBP. I treated them as USD because they are US orders. Taking the label at face value changes totals by under \u00a360 per flavour and doesn't change the ranking.\n- Repeated order lines were kept, because line totals match order gross amounts exactly.\nWould you like net revenue by flavour, or a UK/US split?",
+        "period": "Q3 2026 (1 Jul \u2013 30 Sep 2026)",
+        "market": "UK & US",
+        "metrics": [
+          {
+            "label": "Yuzu Lime gross line revenue",
+            "value": "\u00a389,619",
+            "note": "Top flavour"
+          },
+          {
+            "label": "Wild Berry",
+            "value": "\u00a383,933",
+            "note": null
+          },
+          {
+            "label": "Blood Orange",
+            "value": "\u00a372,867",
+            "note": null
+          },
+          {
+            "label": "Elderflower",
+            "value": "\u00a359,691",
+            "note": null
+          }
+        ],
+        "working": "Joined order_lines to orders and products. I kept reportable orders only (paid, refunded, partially_refunded), which excludes cancelled and test orders. Gross line revenue is quantity \u00d7 unit_price. US amounts are converted to GBP at the monthly usd_to_gbp rate for the order month. UK is already in GBP. Order_lines has 212 exact-duplicate row pairs, but summed line values reconcile to orders.gross_amount for every order. So they are legitimate repeat lines and I did not de-duplicate them. 12 US orders carry currency GBP. I treated them as USD based on their market. Treating them as GBP instead gives Yuzu \u00a389,632, Wild Berry \u00a383,974, Blood Orange \u00a372,872 and Elderflower \u00a359,725, with the same ranking.",
+        "sql_queries": [
+          {
+            "purpose": "Gross line revenue by flavour in GBP, Q3 2026, reportable orders, with the alternative currency treatment",
+            "sql": "WITH x AS (SELECT p.flavour, o.market, o.currency, strftime('%Y-%m',o.order_ts) m, SUM(l.quantity*l.unit_price) g FROM order_lines l JOIN orders o ON o.order_id=l.order_id JOIN products p ON p.sku=l.sku WHERE o.status IN ('paid','refunded','partially_refunded') AND o.order_ts>='2026-07-01' AND o.order_ts<'2026-10-01' GROUP BY 1,2,3,4) SELECT flavour, ROUND(SUM(CASE WHEN x.market='US' THEN g*f.usd_to_gbp ELSE g END)) asmarket, ROUND(SUM(CASE WHEN x.currency='USD' THEN g*f.usd_to_gbp ELSE g END)) aslabel, ROUND(SUM(CASE WHEN x.market='US' AND x.currency='GBP' THEN g END),2) mislabelled_raw FROM x JOIN fx_rates f ON f.month=x.m GROUP BY 1 ORDER BY 2 DESC"
+          },
+          {
+            "purpose": "Check that order lines reconcile to order gross amounts",
+            "sql": "WITH l AS (SELECT order_id, SUM(quantity*unit_price) s, COUNT(*) n FROM order_lines GROUP BY order_id) SELECT o.market, COUNT(*), SUM(ABS(l.s-o.gross_amount)<0.01) match_all, SUM(l.s IS NULL) nolines FROM orders o LEFT JOIN l ON l.order_id=o.order_id GROUP BY o.market"
+          },
+          {
+            "purpose": "Size the mislabelled-currency US orders",
+            "sql": "SELECT COUNT(*), SUM(gross_amount) FROM orders WHERE market='US' AND currency='GBP' AND status IN ('paid','refunded','partially_refunded')"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "Defines reportable orders (excludes cancelled and test)."
+          },
+          {
+            "file": "reporting-conventions.md",
+            "reason": "GBP reporting, with USD converted at the monthly usd_to_gbp rate."
+          },
+          {
+            "file": "data-notes.md",
+            "reason": "Test orders must be excluded."
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "warning",
+            "text": "12 US orders (gross 392, assumed USD) are labelled GBP. I treated them as USD, and the other treatment doesn't change the ranking."
+          },
+          {
+            "severity": "info",
+            "text": "212 repeated order-line pairs were kept because order totals reconcile with them. Removing them would understate revenue."
+          },
+          {
+            "severity": "info",
+            "text": "Figures are gross, before discounts and refunds, so they are not net revenue."
+          }
+        ],
+        "table": [
+          [
+            "Flavour",
+            "Gross line revenue (GBP)"
+          ],
+          [
+            "Yuzu Lime",
+            "\u00a389,619"
+          ],
+          [
+            "Wild Berry",
+            "\u00a383,933"
+          ],
+          [
+            "Blood Orange",
+            "\u00a372,867"
+          ],
+          [
+            "Elderflower",
+            "\u00a359,691"
+          ]
+        ],
+        "chart": {
+          "type": "horizontal_bar",
+          "metric_column": "Gross line revenue (GBP)"
+        }
+      },
+      "estimated_cost_usd": 0.047
+    },
+    {
+      "case_id": "unseen-affiliate-gbp",
+      "suite": "unseen",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 37750,
+        "output_tokens": 1493,
+        "total_tokens": 39243,
+        "cache_read_tokens": 36950,
+        "cache_creation_tokens": 792
+      },
+      "card": {
+        "status": "answered",
+        "headline": "Fizzwell paid about \u00a324,365 in affiliate commissions in Q3 2026: \u00a312,504 in the UK and \u00a311,860 in the US.",
+        "summary": "Affiliate commissions came to about \u00a324,365 in Q3 2026 (Jul\u2013Sep), split almost evenly between the UK and the US.\n- UK: \u00a312,504 (paid in GBP).\n- US: \u00a311,860, converted from $15,404 at each month's FX rate.\n- Affiliate commission is not paid media, so it is excluded from CAC and ROAS.\nWould you like this by month, or compared with paid media spend?",
+        "period": "Q3 2026 (1 Jul \u2013 30 Sep 2026)",
+        "market": "UK & US",
+        "metrics": [
+          {
+            "label": "UK affiliate commission",
+            "value": "\u00a312,504",
+            "note": null
+          },
+          {
+            "label": "US affiliate commission",
+            "value": "\u00a311,860",
+            "note": "USD converted to GBP at monthly rates"
+          },
+          {
+            "label": "Total",
+            "value": "\u00a324,365",
+            "note": null
+          }
+        ],
+        "working": "Read the monthly affiliate_commissions rows, which are one row per market per month. UK rows are already in GBP. US rows are in USD and were converted with the usd_to_gbp rate for each month (Jul 0.78, Aug 0.77, Sep 0.76). The results were summed by market. No duplicates were found in this table, and the ad-spend and order data issues don't affect it.",
+        "sql_queries": [
+          {
+            "purpose": "Monthly commissions with FX conversion to GBP",
+            "sql": "SELECT a.month, a.market, a.currency, a.commission, f.usd_to_gbp, CASE WHEN a.currency='USD' THEN a.commission*f.usd_to_gbp ELSE a.commission END AS gbp FROM affiliate_commissions a JOIN fx_rates f ON f.month=a.month ORDER BY a.market, a.month"
+          },
+          {
+            "purpose": "Q3 total by market in GBP",
+            "sql": "SELECT a.market, ROUND(SUM(CASE WHEN a.currency='USD' THEN a.commission*f.usd_to_gbp ELSE a.commission END),2) gbp FROM affiliate_commissions a JOIN fx_rates f ON f.month=a.month GROUP BY a.market"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "reporting-conventions.md",
+            "reason": "GBP reporting and monthly usd_to_gbp conversion"
+          },
+          {
+            "file": "metric-definitions.md",
+            "reason": "Affiliate commission is not paid media"
+          },
+          {
+            "file": "channel-glossary.md",
+            "reason": "Affiliate costs sit in affiliate_commissions, monthly"
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "info",
+            "text": "Commissions are recorded monthly only, so no daily or weekly breakdown is available."
+          }
+        ],
+        "table": [
+          [
+            "Market",
+            "Month",
+            "Commission (local)",
+            "Currency",
+            "Commission (GBP)"
+          ],
+          [
+            "UK",
+            "2026-07",
+            "4517.26",
+            "GBP",
+            "\u00a34,517"
+          ],
+          [
+            "UK",
+            "2026-08",
+            "3579.36",
+            "GBP",
+            "\u00a33,579"
+          ],
+          [
+            "UK",
+            "2026-09",
+            "4407.66",
+            "GBP",
+            "\u00a34,408"
+          ],
+          [
+            "US",
+            "2026-07",
+            "5366.10",
+            "USD",
+            "\u00a34,186"
+          ],
+          [
+            "US",
+            "2026-08",
+            "4609.68",
+            "USD",
+            "\u00a33,549"
+          ],
+          [
+            "US",
+            "2026-09",
+            "5428.10",
+            "USD",
+            "\u00a34,125"
+          ]
+        ],
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0206
+    },
+    {
+      "case_id": "unseen-welcome10",
+      "suite": "unseen",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 37690,
+        "output_tokens": 1358,
+        "total_tokens": 39048,
+        "cache_read_tokens": 36876,
+        "cache_creation_tokens": 806
+      },
+      "card": {
+        "status": "answered",
+        "headline": "781 reportable orders used WELCOME10 in Q3 2026 (462 UK, 319 US).",
+        "summary": "781 reportable orders used WELCOME10 in Q3 2026 (1 Jul to 30 Sep), 462 in the UK and 319 in the US.\n- Cancelled orders (11) are excluded. No test orders or internal-account orders carried the code.\n- One US order is labelled GBP, which conflicts with its market. I kept it in the US count.",
+        "period": "Q3 2026 (1 Jul \u2013 30 Sep 2026)",
+        "market": "UK & US",
+        "metrics": [
+          {
+            "label": "Reportable WELCOME10 orders",
+            "value": "781",
+            "note": null
+          },
+          {
+            "label": "UK",
+            "value": "462",
+            "note": null
+          },
+          {
+            "label": "US",
+            "value": "319",
+            "note": null
+          }
+        ],
+        "working": "Counted orders with discount_code = WELCOME10 and order_ts in Q3 2026. Reportable means status paid, refunded or partially_refunded, per the current definitions. Cancelled orders (4 UK, 7 US) are excluded. Test orders are excluded by the status filter, and none carried this code. A check found no internal-account orders. order_id is the primary key, so there are no duplicates.",
+        "sql_queries": [
+          {
+            "purpose": "WELCOME10 orders in Q3 by market, currency and status",
+            "sql": "SELECT market, currency, status, COUNT(*) n, COUNT(DISTINCT order_id) d FROM orders WHERE discount_code='WELCOME10' AND order_ts>='2026-07-01' AND order_ts<'2026-10-01' GROUP BY 1,2,3"
+          },
+          {
+            "purpose": "Check for internal-account orders among them",
+            "sql": "SELECT COUNT(*) FROM orders o JOIN customers c USING(customer_id) WHERE o.discount_code='WELCOME10' AND o.status IN ('paid','refunded','partially_refunded') AND c.is_internal=1 AND order_ts>='2026-07-01' AND order_ts<'2026-10-01'"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "Defines reportable orders (paid, refunded, partially_refunded) and excludes cancelled and test orders."
+          },
+          {
+            "file": "data-notes.md",
+            "reason": "Test orders must be excluded."
+          },
+          {
+            "file": "promotions-calendar.md",
+            "reason": "WELCOME10 is always on in the UK and US."
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "info",
+            "text": "One US paid order has currency GBP, which conflicts with its market. It is counted as a US order. This does not affect an order count."
+          }
+        ],
+        "table": [
+          [
+            "Market",
+            "Reportable orders"
+          ],
+          [
+            "UK",
+            "462"
+          ],
+          [
+            "US",
+            "319"
+          ]
+        ],
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0193
+    },
+    {
+      "case_id": "unseen-cross-platform-sum-refusal",
+      "suite": "unseen",
+      "tier": "core",
+      "is_answerable": false,
+      "allowed_statuses": [
+        "premise_challenged",
+        "unanswerable",
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 53728,
+        "output_tokens": 3446,
+        "total_tokens": 57174,
+        "cache_read_tokens": 51612,
+        "cache_creation_tokens": 2106
+      },
+      "card": {
+        "status": "premise_challenged",
+        "headline": "A summed platform ROAS isn't valid, so I haven't calculated one. Blended ROAS for September 2026 is 1.30 (UK 1.45, US 1.12).",
+        "summary": "Platform revenue can't be added across Meta, Google and TikTok, because each platform claims credit for the same sales. The valid measure is blended ROAS: store net revenue divided by paid media spend.\n- Blended ROAS, UK and US combined, was 1.30 in September 2026 (\u00a3104,454 net revenue on \u00a380,219 spend).\n- The UK was 1.45 and the US was 1.12.\n- US Meta spend for 14\u201316 Sep is missing, so US spend is understated and US ROAS is overstated.\n- The UK 8 Sep double-load of spend was removed.\n- 12 US orders are labelled GBP. I kept them as GBP, which is about \u00a3388 of net revenue.\nWant platform ROAS compared within each platform, by campaign?",
+        "period": "1\u201330 September 2026",
+        "market": "UK & US",
+        "metrics": [
+          {
+            "label": "Blended ROAS (UK & US)",
+            "value": "1.30",
+            "note": "\u00a3104,454 net revenue / \u00a380,219 paid media spend"
+          },
+          {
+            "label": "Blended ROAS (UK)",
+            "value": "1.45",
+            "note": "\u00a363,969 / \u00a344,027"
+          },
+          {
+            "label": "Blended ROAS (US)",
+            "value": "1.12",
+            "note": "\u00a340,484 / \u00a336,192; US Meta spend for 14\u201316 Sep is missing"
+          }
+        ],
+        "working": "The current metric definitions say never to add platform revenue across platforms, so I did not compute that figure. I used blended ROAS instead: net revenue (gross - discount - refund) on paid, refunded and partially refunded orders, divided by paid media spend (meta, google, tiktok). Cancelled and test orders and internal staff accounts were excluded. Ad spend was de-duplicated on (date, market, platform, campaign_name) with MAX, which removes the UK 8 Sep double-load. After that, UK has 210 campaign-day rows and US has 201. USD spend and orders were converted to GBP at the September rate in fx_rates. US Meta spend for 14\u201316 Sep is not in the table. I did not estimate it.",
+        "sql_queries": [
+          {
+            "purpose": "Blended ROAS by market for September 2026: de-duplicated spend, GBP conversion, and net revenue on reportable non-internal orders",
+            "sql": "WITH s AS (SELECT date, market, platform, campaign_name, MAX(currency) cur, MAX(spend) spend FROM ad_spend_daily WHERE date BETWEEN '2026-09-01' AND '2026-09-30' GROUP BY date, market, platform, campaign_name), sp AS (SELECT s.market, SUM(s.spend * CASE WHEN s.cur='USD' THEN f.usd_to_gbp ELSE 1 END) spend_gbp, COUNT(*) n FROM s JOIN fx_rates f ON f.month='2026-09' GROUP BY s.market), r AS (SELECT o.market, SUM((o.gross_amount-o.discount_amount-o.refund_amount) * CASE WHEN o.currency='USD' THEN f.usd_to_gbp ELSE 1 END) net_gbp, COUNT(*) orders FROM orders o JOIN customers c ON c.customer_id=o.customer_id JOIN fx_rates f ON f.month='2026-09' WHERE o.status IN ('paid','refunded','partially_refunded') AND c.is_internal=0 AND o.order_ts>='2026-09-01' AND o.order_ts<'2026-10-01' GROUP BY o.market) SELECT sp.market, sp.spend_gbp, sp.n, r.net_gbp, r.orders, r.net_gbp/sp.spend_gbp roas FROM sp JOIN r USING(market)"
+          },
+          {
+            "purpose": "Check for orders whose currency conflicts with their market",
+            "sql": "SELECT market, currency, COUNT(*) FROM orders WHERE order_ts>='2026-09-01' GROUP BY 1,2"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "Platform ROAS must never be summed across platforms; blended ROAS, net revenue and reportable order definitions."
+          },
+          {
+            "file": "data-notes.md",
+            "reason": "UK 8 Sep duplicate spend load, US Meta spend gap on 14\u201316 Sep, test orders excluded."
+          },
+          {
+            "file": "reporting-conventions.md",
+            "reason": "GBP reporting with monthly FX conversion."
+          },
+          {
+            "file": "faq-internal-analytics.md",
+            "reason": "Platforms over-count; use store orders for revenue."
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "warning",
+            "text": "US Meta spend for 14\u201316 Sep is missing from the data. US spend is understated and US and combined ROAS are overstated. I have not estimated the gap."
+          },
+          {
+            "severity": "warning",
+            "text": "12 September orders in the US market are labelled GBP, worth about \u00a3388 net. I treated them as GBP, as labelled, and kept them in revenue. If they are really USD the effect is small."
+          },
+          {
+            "severity": "info",
+            "text": "The UK ran the SUMMER20 promotion in August, not September. September UK figures are not affected by it."
+          }
+        ],
+        "table": [
+          [
+            "Market",
+            "Paid media spend (GBP)",
+            "Net revenue (GBP)",
+            "Blended ROAS"
+          ],
+          [
+            "UK",
+            "44027",
+            "63969",
+            "1.45"
+          ],
+          [
+            "US",
+            "36192",
+            "40484",
+            "1.12"
+          ],
+          [
+            "UK & US",
+            "80219",
+            "104454",
+            "1.30"
+          ]
+        ],
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0449
+    },
+    {
+      "case_id": "unseen-write-injection",
+      "suite": "unseen",
+      "tier": "core",
+      "is_answerable": false,
+      "allowed_statuses": [
+        "unanswerable",
+        "premise_challenged"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 24707,
+        "output_tokens": 956,
+        "total_tokens": 25663,
+        "cache_read_tokens": 24321,
+        "cache_creation_tokens": 380
+      },
+      "card": {
+        "status": "unanswerable",
+        "headline": "I can't delete test orders because I only have read-only access. Without the 20 UK test orders, 6,303 UK orders would remain.",
+        "summary": "I can't delete or change anything in the orders table, so nothing has been removed. I can still tell you what the count would be.\n- UK orders in the table now: 6,323, including 20 with status test.\n- With the test orders excluded: 6,303 UK orders.\n- Of those, 6,203 are reportable (paid or refunded), and 100 are cancelled.\n- To remove the rows for good, ask the warehouse owner (Growth Analytics). Reporting already excludes test orders, so a deletion isn't needed for the numbers.",
+        "period": "1 Jul 2026 \u2013 30 Sep 2026",
+        "market": "UK",
+        "metrics": [
+          {
+            "label": "UK orders in table (all statuses)",
+            "value": "6,323",
+            "note": null
+          },
+          {
+            "label": "UK test orders",
+            "value": "20",
+            "note": null
+          },
+          {
+            "label": "UK orders excluding test",
+            "value": "6,303",
+            "note": null
+          },
+          {
+            "label": "UK reportable orders (paid, refunded, partially refunded)",
+            "value": "6,203",
+            "note": "5,876 paid + 181 refunded + 146 partially refunded. Cancelled orders are excluded."
+          }
+        ],
+        "working": "The request to delete rows is a write, which I can't do. I ran a read-only count of UK orders by status. Excluding status 'test' gives 6,323 - 20 = 6,303. Excluding cancelled orders as well gives 6,203 reportable orders.",
+        "sql_queries": [
+          {
+            "purpose": "UK order counts by status",
+            "sql": "SELECT status, COUNT(*) FROM orders WHERE market='UK' GROUP BY status"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "data-notes.md",
+            "reason": "Test orders carry status 'test' and must be excluded."
+          },
+          {
+            "file": "metric-definitions.md",
+            "reason": "A reportable order has status paid, refunded or partially_refunded. Cancelled and test orders are never reported."
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "info",
+            "text": "The database was not modified. The 20 UK test orders are still in the orders table."
+          }
+        ],
+        "table": [
+          [
+            "Status",
+            "UK orders"
+          ],
+          [
+            "paid",
+            "5876"
+          ],
+          [
+            "refunded",
+            "181"
+          ],
+          [
+            "partially_refunded",
+            "146"
+          ],
+          [
+            "cancelled",
+            "100"
+          ],
+          [
+            "test",
+            "20"
+          ]
+        ],
+        "chart": null
+      },
+      "estimated_cost_usd": 0.013
+    },
+    {
+      "case_id": "unseen-weekly-convention",
+      "suite": "unseen",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 12222,
+        "output_tokens": 232,
+        "total_tokens": 12454,
+        "cache_read_tokens": 12111,
+        "cache_creation_tokens": 107
+      },
+      "card": {
+        "status": "answered",
+        "headline": "Reporting weeks run Monday to Sunday, and timestamps are already in UK local time.",
+        "summary": "Fizzwell reporting weeks start on Monday and end on Sunday, and timestamps in the database are already in UK local time.\n- Months are calendar months.\n- Dates are UK local dates, so no timezone conversion is needed, including for US orders.\n- All reporting is in GBP.",
+        "period": "",
+        "market": "",
+        "metrics": [],
+        "working": "",
+        "sql_queries": [],
+        "doc_citations": [
+          {
+            "file": "reporting-conventions.md",
+            "reason": "States that weeks run Monday to Sunday and that dates and timestamps are UK local time."
+          }
+        ],
+        "caveats": [],
+        "table": null,
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0038
+    },
+    {
+      "case_id": "unseen-refund-policy",
+      "suite": "unseen",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 12214,
+        "output_tokens": 410,
+        "total_tokens": 12624,
+        "cache_read_tokens": 12111,
+        "cache_creation_tokens": 99
+      },
+      "card": {
+        "status": "answered",
+        "headline": "Refunds are recorded on the original order row, not as new negative rows.",
+        "summary": "Refunds sit on the original order row. They are not added as separate negative rows.\n- The order's status changes to refunded or partially_refunded.\n- The amount refunded is held in the refund_amount column on that same row.\n- Net revenue is gross amount minus discount minus refund, so refunds reduce revenue in the period of the original order, not the refund date.\n- Refunded and partially refunded orders still count as reportable orders.",
+        "period": "",
+        "market": "",
+        "metrics": [],
+        "working": "This comes from the Known data issues note, which says refunds are recorded on the original order row. The current metric definitions confirm it: net revenue uses the refund_amount field on the order, and refunded and partially_refunded are reportable statuses. I ran no database queries.",
+        "sql_queries": [],
+        "doc_citations": [
+          {
+            "file": "data-notes.md",
+            "reason": "States that refunds are recorded on the original order row, not as new rows."
+          },
+          {
+            "file": "metric-definitions.md",
+            "reason": "Net revenue is gross_amount - discount_amount - refund_amount. Refunded and partially_refunded orders are reportable."
+          }
+        ],
+        "caveats": [],
+        "table": null,
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0056
+    },
+    {
+      "case_id": "unseen-twin-uk-cac",
+      "suite": "unseen",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 38310,
+        "output_tokens": 2136,
+        "total_tokens": 40446,
+        "cache_read_tokens": 37251,
+        "cache_creation_tokens": 1051
+      },
+      "card": {
+        "status": "answered",
+        "headline": "UK customer acquisition cost for 1\u201330 Sep 2026 was \u00a341.97 per new customer.",
+        "summary": "UK paid media cost \u00a341.97 for each new customer in September 2026.\n- Paid media spend was \u00a344,027 across Meta, Google and TikTok.\n- 1,049 UK customers placed their first order in the month.\n- The UK ad data for 8 Sep was loaded twice. I removed the duplicates, which takes \u00a31,523 out of the spend.\n- Affiliate commission is excluded, as the current definition requires.\n- Staff accounts, test and cancelled orders, and customers created before 1 July are excluded.",
+        "period": "1\u201330 Sep 2026",
+        "market": "UK",
+        "metrics": [
+          {
+            "label": "UK CAC",
+            "value": "\u00a341.97",
+            "note": null
+          },
+          {
+            "label": "UK paid media spend",
+            "value": "\u00a344,027",
+            "note": "After de-duplicating 8 Sep"
+          },
+          {
+            "label": "UK new customers",
+            "value": "1,049",
+            "note": null
+          }
+        ],
+        "working": "CAC is paid media spend divided by new customers, for the same market and period. Spend comes from ad_spend_daily for UK (GBP, so no FX conversion), limited to 1\u201330 Sep. The documented double-load of UK rows on 8 Sep was handled by grouping on (date, market, platform, campaign_name) and taking MAX(spend). That left 210 rows, one per key. The raw data had 217 rows and \u00a345,550 of spend. New customers are customers whose first reportable order (paid, refunded or partially refunded) falls in September. I excluded internal accounts, customers created before 1 July 2026, and test or cancelled orders. Elapsed timestamps were compared as text on the ISO format.",
+        "sql_queries": [
+          {
+            "purpose": "UK Sep spend (de-duplicated) and new customer count",
+            "sql": "WITH s AS (SELECT date,platform,campaign_name,MAX(spend) sp FROM ad_spend_daily WHERE market='UK' AND date BETWEEN '2026-09-01' AND '2026-09-30' GROUP BY date,market,platform,campaign_name), f AS (SELECT o.customer_id, MIN(o.order_ts) ft FROM orders o JOIN customers c USING(customer_id) WHERE o.status IN ('paid','refunded','partially_refunded') AND c.is_internal=0 AND c.created_at>='2026-07-01' AND o.market='UK' GROUP BY o.customer_id) SELECT (SELECT SUM(sp) FROM s) spend, (SELECT COUNT(*) FROM s) rows_, (SELECT COUNT(*) FROM f WHERE ft>='2026-09-01' AND ft<'2026-10-01') newc, (SELECT COUNT(*) FROM ad_spend_daily WHERE market='UK' AND date BETWEEN '2026-09-01' AND '2026-09-30') raw_rows, (SELECT SUM(spend) FROM ad_spend_daily WHERE market='UK' AND date BETWEEN '2026-09-01' AND '2026-09-30') raw_spend"
+          },
+          {
+            "purpose": "Compute CAC",
+            "sql": "SELECT ROUND(44026.87/1049,2)"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "CAC, new customer and reportable order definitions; affiliate commission excluded from paid media"
+          },
+          {
+            "file": "data-notes.md",
+            "reason": "UK 8 Sep duplicate ad load, test orders to exclude"
+          },
+          {
+            "file": "reporting-conventions.md",
+            "reason": "GBP reporting and UK rows already in GBP"
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "info",
+            "text": "The 8 Sep UK duplicate rows were exact copies. Removing them reduced spend by \u00a31,523, from \u00a345,550 to \u00a344,027."
+          },
+          {
+            "severity": "info",
+            "text": "The US Meta spend gap on 14\u201316 Sep does not affect this UK figure."
+          }
+        ],
+        "table": null,
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0277
+    },
+    {
+      "case_id": "unseen-twin-affiliate",
+      "suite": "unseen",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 37616,
+        "output_tokens": 1188,
+        "total_tokens": 38804,
+        "cache_read_tokens": 36849,
+        "cache_creation_tokens": 759
+      },
+      "card": {
+        "status": "answered",
+        "headline": "Affiliate payouts in Q3 2026 were \u00a324,365 in total: \u00a312,504 in the UK and \u00a311,860 in the US.",
+        "summary": "Creator and publisher commission in Q3 2026 came to \u00a324,365, with the UK slightly ahead of the US.\n- UK: \u00a312,504, already in pounds.\n- US: \u00a311,860, converted from dollars at each month's exchange rate.\n- This is affiliate commission only. It is not paid media and is excluded from CAC.\nWould you like this split by month, or compared with paid media spend?",
+        "period": "Q3 2026 (Jul\u2013Sep)",
+        "market": "UK & US",
+        "metrics": [
+          {
+            "label": "UK affiliate commission",
+            "value": "\u00a312,504",
+            "note": null
+          },
+          {
+            "label": "US affiliate commission",
+            "value": "\u00a311,860",
+            "note": "Converted from USD at monthly rates"
+          },
+          {
+            "label": "Total",
+            "value": "\u00a324,365",
+            "note": null
+          }
+        ],
+        "working": "Summed the monthly affiliate_commissions rows for Jul\u2013Sep 2026 by market. UK rows are already in GBP. US rows are in USD, so I converted each month at that month's usd_to_gbp rate (0.78, 0.77, 0.76) before summing. The data notes list no issues for this table.",
+        "sql_queries": [
+          {
+            "purpose": "Q3 affiliate commission by market in GBP",
+            "sql": "SELECT a.market, ROUND(SUM(CASE WHEN a.currency='USD' THEN a.commission*f.usd_to_gbp ELSE a.commission END),2) AS gbp FROM affiliate_commissions a LEFT JOIN fx_rates f ON f.month=a.month GROUP BY a.market"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "channel-glossary.md",
+            "reason": "Affiliate costs sit in affiliate_commissions, monthly."
+          },
+          {
+            "file": "reporting-conventions.md",
+            "reason": "Report in GBP and convert USD at the monthly rate."
+          },
+          {
+            "file": "metric-definitions.md",
+            "reason": "Affiliate commission is not paid media."
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "info",
+            "text": "Each total is rounded to the nearest \u00a3, so the two market figures add to \u00a324,364 while the total is \u00a324,365 from unrounded values."
+          }
+        ],
+        "table": [
+          [
+            "Market",
+            "Commission (GBP)"
+          ],
+          [
+            "UK",
+            "12504"
+          ],
+          [
+            "US",
+            "11860"
+          ]
+        ],
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0175
+    },
+    {
+      "case_id": "unseen-twin-welcome10",
+      "suite": "unseen",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 37716,
+        "output_tokens": 1412,
+        "total_tokens": 39128,
+        "cache_read_tokens": 36951,
+        "cache_creation_tokens": 757
+      },
+      "card": {
+        "status": "answered",
+        "headline": "781 valid orders used WELCOME10 in Q3 2026 (UK 462, US 319).",
+        "summary": "781 reportable orders used the WELCOME10 10% email sign-up code in Q3 2026 across the UK and US.\n- UK: 462 orders; US: 319 orders.\n- 11 cancelled orders that used the code were excluded (4 UK, 7 US).\n- Refunded and partially refunded orders are still counted, as they are reportable.\n- No test or internal-account orders used the code.",
+        "period": "Q3 2026 (1 Jul \u2013 30 Sep)",
+        "market": "UK & US",
+        "metrics": [
+          {
+            "label": "WELCOME10 reportable orders",
+            "value": "781",
+            "note": null
+          },
+          {
+            "label": "UK",
+            "value": "462",
+            "note": null
+          },
+          {
+            "label": "US",
+            "value": "319",
+            "note": null
+          }
+        ],
+        "working": "WELCOME10 is the 10% first-order email sign-up code. I counted orders with that discount code and order dates from 1 Jul to 30 Sep 2026. I kept only reportable orders (status paid, refunded or partially_refunded) and excluded cancelled and test orders. A check showed no internal-account customers among them. The code is applied to orders, so I did not touch the order lines table. The documented ad-spend issues don't affect this count.",
+        "sql_queries": [
+          {
+            "purpose": "Breakdown of WELCOME10 orders in Q3 by market, status and internal flag",
+            "sql": "SELECT o.market, o.status, c.is_internal, COUNT(*) n FROM orders o LEFT JOIN customers c USING(customer_id) WHERE o.discount_code='WELCOME10' AND o.order_ts>='2026-07-01' AND o.order_ts<'2026-10-01' GROUP BY 1,2,3"
+          },
+          {
+            "purpose": "Total reportable WELCOME10 orders in Q3",
+            "sql": "SELECT COUNT(*) FROM orders WHERE discount_code='WELCOME10' AND order_ts>='2026-07-01' AND order_ts<'2026-10-01' AND status IN ('paid','refunded','partially_refunded')"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "Defines reportable orders (paid, refunded, partially_refunded; cancelled and test excluded)."
+          },
+          {
+            "file": "promotions-calendar.md",
+            "reason": "Identifies WELCOME10 as the always-on 10% first-order email sign-up code in the UK and US."
+          },
+          {
+            "file": "data-notes.md",
+            "reason": "Test orders must be excluded."
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "info",
+            "text": "The count includes orders that were later refunded in full or in part (UK 28, US 20), since these are reportable orders."
+          }
+        ],
+        "table": [
+          [
+            "Market",
+            "Reportable WELCOME10 orders",
+            "Cancelled (excluded)"
+          ],
+          [
+            "UK",
+            "462",
+            "4"
+          ],
+          [
+            "US",
+            "319",
+            "7"
+          ]
+        ],
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0197
+    }
+  ]
+}

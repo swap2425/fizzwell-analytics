@@ -1,0 +1,1067 @@
+{
+  "suite": "brief",
+  "model": "anthropic:claude-sonnet-5-5",
+  "runs": 1,
+  "concurrency": 6,
+  "passed": 10,
+  "total": 10,
+  "pass_at_k": "10/10",
+  "pass_pow_k": "10/10",
+  "flaky_cases": [],
+  "over_refusal_rate_pct": 0.0,
+  "abstention_precision_pct": 100.0,
+  "abstention_recall_pct": 100.0,
+  "by_tier": {
+    "core": {
+      "passed": 10,
+      "total": 10
+    }
+  },
+  "hashes_unchanged": true,
+  "estimated_cost_usd": 0.3117,
+  "total_usage": {
+    "input_tokens": 459693,
+    "output_tokens": 23200,
+    "total_tokens": 482893,
+    "cache_read_tokens": 445607,
+    "cache_creation_tokens": 13996
+  },
+  "results": [
+    {
+      "case_id": "brief-q1",
+      "suite": "brief",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 25061,
+        "output_tokens": 1389,
+        "total_tokens": 26450,
+        "cache_read_tokens": 24309,
+        "cache_creation_tokens": 746
+      },
+      "card": {
+        "status": "answered",
+        "headline": "September 2026: UK gained 1,049 new customers and the US gained 755.",
+        "summary": "The UK added 1,049 new customers in September 2026 and the US added 755, 1,804 in total.\n- A new customer is someone whose first paid or refunded order falls in September.\n- Customers created before 1 July 2026 are excluded, as are internal staff accounts and test or cancelled orders.\n- No data issues affect this count.\nWould you like CAC for these customers by market?",
+        "period": "September 2026",
+        "market": "UK & US",
+        "metrics": [
+          {
+            "label": "UK new customers",
+            "value": "1,049",
+            "note": null
+          },
+          {
+            "label": "US new customers",
+            "value": "755",
+            "note": null
+          },
+          {
+            "label": "Total new customers",
+            "value": "1,804",
+            "note": null
+          }
+        ],
+        "working": "I took each customer's first reportable order (status paid, refunded or partially_refunded), which excludes cancelled and test orders. I kept customers whose first order falls in September 2026. I excluded customers created before 1 July 2026, who are never new under the current definition, and internal accounts. I then counted by customer market. Customer market matched order market for every counted customer. Internal accounts have no reportable orders. The documented ad-spend issues (UK 8 Sep double-load, US Meta gap 14\u201316 Sep) affect spend only, not this count.",
+        "sql_queries": [
+          {
+            "purpose": "New customers by market in Sep 2026",
+            "sql": "WITH f AS (SELECT o.customer_id, MIN(o.order_ts) fts FROM orders o WHERE o.status IN ('paid','refunded','partially_refunded') GROUP BY o.customer_id) SELECT c.market, COUNT(*) n, SUM(c.market<>(SELECT market FROM orders x WHERE x.customer_id=c.customer_id LIMIT 1)) mism FROM f JOIN customers c USING(customer_id) WHERE c.is_internal=0 AND c.created_at>='2026-07-01' AND f.fts>='2026-09-01' AND f.fts<'2026-10-01' GROUP BY c.market"
+          },
+          {
+            "purpose": "Check internal accounts for reportable orders",
+            "sql": "SELECT COUNT(*) FROM orders o JOIN customers c USING(customer_id) WHERE c.is_internal=1 AND o.status IN ('paid','refunded','partially_refunded')"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "New customer and reportable order definitions"
+          },
+          {
+            "file": "data-notes.md",
+            "reason": "Test orders excluded; spend issues don't affect customer counts"
+          }
+        ],
+        "caveats": [],
+        "table": [
+          [
+            "Market",
+            "New customers"
+          ],
+          [
+            "UK",
+            "1049"
+          ],
+          [
+            "US",
+            "755"
+          ]
+        ],
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0182
+    },
+    {
+      "case_id": "brief-q2",
+      "suite": "brief",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 37976,
+        "output_tokens": 1802,
+        "total_tokens": 39778,
+        "cache_read_tokens": 37179,
+        "cache_creation_tokens": 789
+      },
+      "card": {
+        "status": "answered",
+        "headline": "UK CAC in September 2026 was \u00a341.97 (\u00a344,027 paid media spend \u00f7 1,049 new customers).",
+        "summary": "UK customer acquisition cost for September 2026 was \u00a341.97 per new customer.\n- Paid media spend (Meta, Google, TikTok) was \u00a344,027.\n- 1,049 customers placed their first reportable order in September.\n- UK spend for 8 Sep was loaded twice; I removed the duplicates.\n- Affiliate commission is excluded, per the current definition.\nWant US CAC or a comparison with August?",
+        "period": "September 2026 (1\u201330 Sep)",
+        "market": "UK",
+        "metrics": [
+          {
+            "label": "UK CAC",
+            "value": "\u00a341.97",
+            "note": null
+          },
+          {
+            "label": "UK paid media spend",
+            "value": "\u00a344,027",
+            "note": null
+          },
+          {
+            "label": "UK new customers",
+            "value": "1,049",
+            "note": null
+          }
+        ],
+        "working": "Spend: ad_spend_daily for UK, 1\u201330 Sep, meta/google/tiktok, de-duplicated on (date, market, platform, campaign_name) using MAX(spend) to fix the 8 Sep double-load. This gave 210 rows (30 days \u00d7 7 campaigns), one per key. All UK rows are GBP, so no conversion was needed. New customers: non-internal customers with created_at on/after 1 Jul 2026 whose first reportable order (paid/refunded/partially_refunded; test and cancelled excluded) fell in September. CAC = spend \u00f7 new customers.",
+        "sql_queries": [
+          {
+            "purpose": "UK Sept spend (deduped), new customer count, currency check",
+            "sql": "WITH s AS (SELECT date,market,platform,campaign_name,MAX(spend) sp FROM ad_spend_daily WHERE market='UK' AND date>='2026-09-01' AND date<='2026-09-30' GROUP BY 1,2,3,4), f AS (SELECT o.customer_id, MIN(o.order_ts) ts FROM orders o JOIN customers c ON c.customer_id=o.customer_id WHERE o.status IN ('paid','refunded','partially_refunded') AND c.is_internal=0 AND c.created_at>='2026-07-01' AND o.market='UK' GROUP BY 1) SELECT (SELECT SUM(sp) FROM s) spend, (SELECT COUNT(*) FROM s) rows_, (SELECT COUNT(*) FROM f WHERE ts>='2026-09-01' AND ts<'2026-10-01') newc, (SELECT COUNT(*) FROM ad_spend_daily WHERE market='UK' AND date LIKE '2026-09%' AND currency<>'GBP') nongbp"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "CAC, new customer, paid media spend and reportable order definitions"
+          },
+          {
+            "file": "data-notes.md",
+            "reason": "UK 8 Sep duplicate spend load; test orders and internal accounts excluded"
+          },
+          {
+            "file": "reporting-conventions.md",
+            "reason": "GBP reporting and rounding"
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "info",
+            "text": "UK spend for 8 Sep was duplicated in the source; it was de-duplicated, so the figure is not inflated."
+          },
+          {
+            "severity": "info",
+            "text": "The US Meta spend gap (14\u201316 Sep) does not affect UK figures."
+          }
+        ],
+        "table": null,
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0237
+    },
+    {
+      "case_id": "brief-q3",
+      "suite": "brief",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered",
+        "premise_challenged"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 66120,
+        "output_tokens": 2109,
+        "total_tokens": 68229,
+        "cache_read_tokens": 64057,
+        "cache_creation_tokens": 2051
+      },
+      "card": {
+        "status": "answered",
+        "headline": "Google had the highest US platform ROAS in August 2026, at 4.02.",
+        "summary": "Google led US platforms in August 2026 with a platform ROAS of 4.02, ahead of TikTok (2.82) and Meta (2.53).\n- Google: about $14,024 spend, $56,344 platform-reported revenue.\n- Platforms over-count sales, so treat this as a platform-reported view only, not true return.\n- August has no known US data gaps: all 31 days are present with no duplicate rows.\n- Meta's missing spend affects 14\u201316 Sep only, so it doesn't touch this result.",
+        "period": "August 2026",
+        "market": "US",
+        "metrics": [
+          {
+            "label": "Google platform ROAS",
+            "value": "4.02",
+            "note": null
+          },
+          {
+            "label": "TikTok platform ROAS",
+            "value": "2.82",
+            "note": null
+          },
+          {
+            "label": "Meta platform ROAS",
+            "value": "2.53",
+            "note": null
+          }
+        ],
+        "working": "Per platform, summed platform_revenue and spend for US rows dated 1\u201331 Aug 2026, then divided. Both are in USD, so the ratio is currency-neutral and no FX conversion was needed. Checked for duplicate (date, campaign) keys: none in this window (the 8 Sep UK double-load and 14\u201316 Sep US Meta gap fall outside August). Platform ROAS follows metric-definitions.md; I did not add platform revenue across platforms.",
+        "sql_queries": [
+          {
+            "purpose": "US platform ROAS by platform for August 2026 with duplicate and currency checks",
+            "sql": "SELECT platform, COUNT(*) n, COUNT(DISTINCT date||campaign_name) k, SUM(spend) spend, SUM(platform_revenue) rev, SUM(platform_revenue)/SUM(spend) roas, MIN(date), MAX(date), MIN(currency), MAX(currency) FROM ad_spend_daily WHERE market='US' AND date BETWEEN '2026-08-01' AND '2026-08-31' GROUP BY platform ORDER BY roas DESC"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "Platform ROAS = platform_revenue / spend; platforms over-count"
+          },
+          {
+            "file": "data-notes.md",
+            "reason": "Checked known issues (UK 8 Sep duplicate, US Meta 14\u201316 Sep gap) \u2013 none overlap August US"
+          },
+          {
+            "file": "faq-internal-analytics.md",
+            "reason": "Platform numbers are for comparing within a platform; store orders for revenue"
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "warning",
+            "text": "Platform-reported revenue over-counts because each platform claims any sale it touched. Cross-platform ROAS comparison is indicative only; blended ROAS from store net revenue is the more reliable view."
+          },
+          {
+            "severity": "info",
+            "text": "TikTok has one campaign (prospecting_video), Google and Meta three each, so platform totals mix different campaign types."
+          }
+        ],
+        "table": [
+          [
+            "Platform",
+            "Spend (USD)",
+            "Platform revenue (USD)",
+            "Platform ROAS"
+          ],
+          [
+            "google",
+            "14,024",
+            "56,344",
+            "4.02"
+          ],
+          [
+            "tiktok",
+            "6,982",
+            "19,673",
+            "2.82"
+          ],
+          [
+            "meta",
+            "24,945",
+            "63,144",
+            "2.53"
+          ]
+        ],
+        "chart": {
+          "type": "bar",
+          "metric_column": "Platform ROAS"
+        }
+      },
+      "estimated_cost_usd": 0.0326
+    },
+    {
+      "case_id": "brief-q4",
+      "suite": "brief",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered",
+        "premise_challenged"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 66293,
+        "output_tokens": 2983,
+        "total_tokens": 69276,
+        "cache_read_tokens": 64452,
+        "cache_creation_tokens": 1829
+      },
+      "card": {
+        "status": "answered",
+        "headline": "UK subscription share rose from 42.1% (Jul) to 67.1% (Sep) mainly because renewal orders from a growing subscriber base replaced one-off first orders.",
+        "summary": "The jump is a mix shift. Subscribers' repeat orders grew while new-customer first orders shrank. It is not a change in how new customers buy.\n- Subscription orders more than doubled, from 654 in July to 1,525 in September. Non-subscription orders fell from 898 to 748.\n- Repeat orders went from 37 in July to 1,224 in September, and about 89% of September's repeat orders were subscriptions.\n- First orders fell from 1,707 in August to 1,049 in September after the SUMMER20 promotion ended. They were 42% subscription in July and 42% in September, so the sign-up mix is flat.\n- All 284 September orders from customers who joined before July were subscriptions.\n- Expect the share to keep rising while subscriber renewals build up, but it also depends on acquisition volume.\nShould I check subscriber retention or the SUMMER20 cohort's renewal rate next?",
+        "period": "July\u2013September 2026 (calendar months)",
+        "market": "UK",
+        "metrics": [
+          {
+            "label": "Subscription share, Jul",
+            "value": "42.1%",
+            "note": "654 of 1,552 orders"
+          },
+          {
+            "label": "Subscription share, Aug",
+            "value": "54.9%",
+            "note": "1,305 of 2,378 orders"
+          },
+          {
+            "label": "Subscription share, Sep",
+            "value": "67.1%",
+            "note": "1,525 of 2,273 orders"
+          }
+        ],
+        "working": "Used the current definition: reportable orders are paid, refunded or partially refunded. Cancelled and test orders and internal staff accounts are excluded. Subscription share is subscription orders divided by all reportable orders. I split each month's orders into each customer's first reportable order in the data and later (repeat) orders. Data issues checked: the UK 8 Sep ad spend double-load and the US Meta gap don't affect order data or this UK question. SUMMER20 (14\u201320 Aug) explains why August first orders peaked.",
+        "sql_queries": [
+          {
+            "purpose": "Monthly UK subscription share, with promo code counts",
+            "sql": "SELECT substr(order_ts,1,7) m, COUNT(*) n, SUM(is_subscription) s, ROUND(100.0*SUM(is_subscription)/COUNT(*),1) share, SUM(discount_code='SUMMER20') summer, SUM(discount_code='WELCOME10') welcome FROM orders WHERE market='UK' AND status IN ('paid','refunded','partially_refunded') AND customer_id NOT IN (SELECT customer_id FROM customers WHERE is_internal=1) GROUP BY 1"
+          },
+          {
+            "purpose": "Split by customers created before 1 July 2026 vs later",
+            "sql": "SELECT substr(o.order_ts,1,7) m, c.created_at<'2026-07-01' existing, COUNT(*) n, SUM(is_subscription) s FROM orders o JOIN customers c USING(customer_id) WHERE o.market='UK' AND o.status IN ('paid','refunded','partially_refunded') AND c.is_internal=0 GROUP BY 1,2"
+          },
+          {
+            "purpose": "First vs repeat orders by month and subscription flag",
+            "sql": "WITH r AS (SELECT o.*, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_ts) rn FROM orders o JOIN customers c USING(customer_id) WHERE o.market='UK' AND c.is_internal=0 AND o.status IN ('paid','refunded','partially_refunded')) SELECT substr(order_ts,1,7) m, SUM(rn=1) first_orders, SUM(rn=1 AND is_subscription=1) first_sub, SUM(rn>1) repeat_orders, SUM(rn>1 AND is_subscription=1) repeat_sub FROM r GROUP BY 1"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "Reportable order, subscription share and new-customer definitions"
+          },
+          {
+            "file": "data-notes.md",
+            "reason": "Test orders excluded; checked that listed ad-spend issues don't affect this question"
+          },
+          {
+            "file": "promotions-calendar.md",
+            "reason": "SUMMER20 ran 14\u201320 Aug in the UK, boosting August first orders"
+          },
+          {
+            "file": "subscription-policy.md",
+            "reason": "Subscriptions renew every 30 days, which generates repeat subscription orders"
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "info",
+            "text": "'First order' here means the first order in the data (from 1 Jul 2026). It includes some pre-July customers, who are not 'new' under the current definition. The 'repeat' column is therefore a floor on existing-customer orders."
+          },
+          {
+            "severity": "info",
+            "text": "Because the data starts on 1 July, July has almost no renewals by construction. Part of the July-to-September rise is the subscriber base building up from zero."
+          }
+        ],
+        "table": [
+          [
+            "Month",
+            "Reportable orders",
+            "Subscription orders",
+            "Subscription share",
+            "First orders",
+            "First orders on subscription",
+            "Repeat orders",
+            "Repeat orders on subscription"
+          ],
+          [
+            "2026-07",
+            "1552",
+            "654",
+            "42.1%",
+            "1515",
+            "637",
+            "37",
+            "17"
+          ],
+          [
+            "2026-08",
+            "2378",
+            "1305",
+            "54.9%",
+            "1707",
+            "707",
+            "671",
+            "598"
+          ],
+          [
+            "2026-09",
+            "2273",
+            "1525",
+            "67.1%",
+            "1049",
+            "439",
+            "1224",
+            "1086"
+          ]
+        ],
+        "chart": {
+          "type": "bar",
+          "metric_column": "Subscription orders"
+        }
+      },
+      "estimated_cost_usd": 0.0409
+    },
+    {
+      "case_id": "brief-q5",
+      "suite": "brief",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "premise_challenged",
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 54227,
+        "output_tokens": 3186,
+        "total_tokens": 57413,
+        "cache_read_tokens": 51867,
+        "cache_creation_tokens": 2350
+      },
+      "card": {
+        "status": "premise_challenged",
+        "headline": "US TikTok platform ROAS didn't really collapse in September. It fell back to its July level after an unusually strong August.",
+        "summary": "September's US TikTok platform ROAS of 1.45 is only a return to July's 1.42, not a collapse. The real anomaly is August, at 2.82.\n- Platform ROAS was 1.42 in July, 2.82 in August and 1.45 in September.\n- The step down came on 1 Sep. Daily ROAS was about 2.5\u20133.1 through 31 Aug, then 1.05\u20131.6 from 1 Sep.\n- Spend was steady at about $7.0\u20137.4k a month. Platform-reported revenue and purchases roughly halved from August to September.\n- Store-recorded US orders attributed to TikTok were flat: about $3.0k in July, $2.9k in August and $3.1k in September. Sales did not fall.\n- The cause of the August lift can't be determined from the data. Platforms over-count, so I would not read it as a real performance swing.\nDo you want a comparison of other US platforms or the UK?",
+        "period": "1 Jul \u2013 30 Sep 2026 (monthly, with weekly and daily detail around the 31 Aug / 1 Sep step)",
+        "market": "US",
+        "metrics": [
+          {
+            "label": "Platform ROAS Jul 2026",
+            "value": "1.42",
+            "note": null
+          },
+          {
+            "label": "Platform ROAS Aug 2026",
+            "value": "2.82",
+            "note": null
+          },
+          {
+            "label": "Platform ROAS Sep 2026",
+            "value": "1.45",
+            "note": "Back to the July level; down 48.6% vs August"
+          },
+          {
+            "label": "Store-attributed TikTok net revenue Sep 2026",
+            "value": "$3,128",
+            "note": "Jul $3,035, Aug $2,868"
+          }
+        ],
+        "working": "I took US TikTok campaign-day rows from the ad spend table and calculated platform ROAS (platform revenue divided by spend) by month, week and day. ROAS is a ratio, so USD/GBP conversion does not change it. I checked the documented data issues. The UK double-load on 8 Sep is UK-only. The US Meta spend gap on 14\u201316 Sep affects Meta, not TikTok. TikTok has one row for each of the 92 days, with no gaps or duplicates. As a cross-check I used store orders: reportable orders (paid, refunded or partially refunded), excluding test orders and internal accounts, attributed to TikTok. Their net revenue (gross less discount less refund) was stable across the three months. I did not convert it to GBP, so the figures are USD.",
+        "sql_queries": [
+          {
+            "purpose": "Monthly US TikTok spend, platform revenue and ROAS",
+            "sql": "SELECT substr(date,1,7) m, COUNT(*) n, COUNT(DISTINCT date) d, SUM(spend) spend, SUM(platform_revenue) rev, SUM(platform_revenue)/SUM(spend) roas, SUM(clicks) clicks, SUM(impressions) imps, SUM(platform_purchases) p FROM ad_spend_daily WHERE market='US' AND platform='tiktok' GROUP BY 1"
+          },
+          {
+            "purpose": "Weekly ROAS trend from August",
+            "sql": "SELECT strftime('%Y-%W',date) w, MIN(date) s, COUNT(*) n, SUM(spend) spend, SUM(platform_revenue)/SUM(spend) roas, SUM(platform_purchases) p, SUM(clicks) c FROM ad_spend_daily WHERE market='US' AND platform='tiktok' AND date>='2026-08-01' GROUP BY 1"
+          },
+          {
+            "purpose": "Daily ROAS around the 31 Aug / 1 Sep step",
+            "sql": "SELECT date, spend, platform_revenue, platform_purchases, platform_revenue/spend r FROM ad_spend_daily WHERE market='US' AND platform='tiktok' AND date BETWEEN '2026-08-26' AND '2026-09-04' ORDER BY date"
+          },
+          {
+            "purpose": "Store-side cross-check: US TikTok-attributed net revenue by month",
+            "sql": "SELECT substr(o.order_ts,1,7) m, COUNT(*) orders, SUM(o.gross_amount-o.discount_amount-o.refund_amount) net_usd FROM orders o JOIN customers c ON c.customer_id=o.customer_id WHERE o.market='US' AND o.attributed_channel='tiktok' AND o.status IN ('paid','refunded','partially_refunded') AND c.is_internal=0 GROUP BY 1"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "Platform ROAS definition and the warning that platforms over-count; definition of reportable orders and net revenue"
+          },
+          {
+            "file": "data-notes.md",
+            "reason": "Checked known issues: the US Meta gap and UK double-load don't touch US TikTok; test orders excluded"
+          },
+          {
+            "file": "faq-internal-analytics.md",
+            "reason": "Platform purchases differ from store orders, so platform numbers are only for within-platform comparison"
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "info",
+            "text": "Platform-reported ROAS over-counts and is not a measure of actual sales. The store-attributed TikTok view stayed flat, which is the more reliable signal."
+          },
+          {
+            "severity": "info",
+            "text": "The data doesn't show why August was high, and ad-level or creative-level data isn't in the warehouse. The change was a sharp step at the month boundary, so a platform attribution or tracking change is possible, but this is unconfirmed."
+          },
+          {
+            "severity": "info",
+            "text": "Store-attributed revenue is last-click and is shown in USD (not converted to GBP). It is used only to show the trend."
+          }
+        ],
+        "table": [
+          [
+            "Month",
+            "Spend (USD)",
+            "Platform revenue (USD)",
+            "Platform ROAS",
+            "Platform purchases",
+            "Store-attributed net revenue (USD)"
+          ],
+          [
+            "2026-07",
+            "6,937",
+            "9,883",
+            "1.42",
+            "301",
+            "3,035"
+          ],
+          [
+            "2026-08",
+            "6,982",
+            "19,673",
+            "2.82",
+            "593",
+            "2,868"
+          ],
+          [
+            "2026-09",
+            "7,373",
+            "10,677",
+            "1.45",
+            "323",
+            "3,128"
+          ]
+        ],
+        "chart": {
+          "type": "bar",
+          "metric_column": "Platform ROAS"
+        }
+      },
+      "estimated_cost_usd": 0.0429
+    },
+    {
+      "case_id": "brief-q6",
+      "suite": "brief",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered",
+        "premise_challenged"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 38568,
+        "output_tokens": 2040,
+        "total_tokens": 40608,
+        "cache_read_tokens": 37365,
+        "cache_creation_tokens": 1195
+      },
+      "card": {
+        "status": "answered",
+        "headline": "US Meta spend was \u00a319,312 in September 2026 against \u00a319,208 in August, up \u00a3105 (+0.5%) on the recorded figures. September is understated because three days are missing.",
+        "summary": "Recorded US Meta spend barely moved, but September is missing 14\u201316 Sep, so the real increase is larger.\n- August: \u00a319,208 over 31 days.\n- September: \u00a319,312 over 27 recorded days, with 14\u201316 Sep absent.\n- Per recorded day, spend rose from \u00a3619.60 to \u00a3715.27 (+15.4%), a rough guide only.\n- The missing days were a Meta connection failure. Spend did happen, and I have not estimated it.\nShould I look at this by campaign?",
+        "period": "August\u2013September 2026",
+        "market": "US",
+        "metrics": [
+          {
+            "label": "Aug 2026 US Meta spend",
+            "value": "\u00a319,208",
+            "note": "$24,945 at 0.77, 31 days"
+          },
+          {
+            "label": "Sep 2026 US Meta spend (recorded)",
+            "value": "\u00a319,312",
+            "note": "$25,411 at 0.76, 27 of 30 days"
+          },
+          {
+            "label": "Change in recorded spend",
+            "value": "+\u00a3105 (+0.5%)",
+            "note": "Understated: 14\u201316 Sep missing"
+          },
+          {
+            "label": "Average per recorded day, Aug",
+            "value": "\u00a3619.60",
+            "note": null
+          },
+          {
+            "label": "Average per recorded day, Sep",
+            "value": "\u00a3715.27",
+            "note": "+15.4% vs Aug"
+          }
+        ],
+        "working": "I took US Meta rows from ad spend, de-duplicated on date, market, platform and campaign (the documented UK 8 Sep double-load does not affect US, but the step is harmless). I converted USD to GBP using each month's rate (Aug 0.77, Sep 0.76). I checked daily coverage: August has all 31 days and September has 27, with 14, 15 and 16 Sep absent, matching the documented outage. I did not backfill. The per-day figures are observed averages, not an estimate of the missing spend.",
+        "sql_queries": [
+          {
+            "purpose": "Monthly US Meta spend, de-duplicated, converted to GBP, with day coverage",
+            "sql": "SELECT substr(a.date,1,7) m, COUNT(*) n, COUNT(DISTINCT date) days, SUM(spend) usd, SUM(spend*f.usd_to_gbp) gbp, MIN(date), MAX(date) FROM (SELECT date,market,platform,campaign_name,MAX(spend) spend FROM ad_spend_daily WHERE market='US' AND platform='meta' GROUP BY 1,2,3,4) a JOIN fx_rates f ON f.month=substr(a.date,1,7) GROUP BY 1"
+          },
+          {
+            "purpose": "Confirm the missing days",
+            "sql": "SELECT date, COUNT(*) FROM ad_spend_daily WHERE market='US' AND platform='meta' AND date BETWEEN '2026-09-12' AND '2026-09-18' GROUP BY 1"
+          },
+          {
+            "purpose": "FX rates",
+            "sql": "SELECT * FROM fx_rates"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "data-notes.md",
+            "reason": "US Meta spend missing 14\u201316 Sep; UK 8 Sep duplicate load"
+          },
+          {
+            "file": "reporting-conventions.md",
+            "reason": "GBP conversion with monthly usd_to_gbp rate"
+          },
+          {
+            "file": "metric-definitions.md",
+            "reason": "Paid media spend definition (meta counts)"
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "warning",
+            "text": "US Meta spend for 14\u201316 Sep 2026 is missing from the data because the connection failed. September is understated and the true month-on-month increase is larger than +0.5%."
+          },
+          {
+            "severity": "info",
+            "text": "The spend change is in GBP after conversion, so part of it reflects the dollar rate moving from 0.77 to 0.76. In USD, recorded spend rose from $24,945 to $25,411 (+1.9%)."
+          }
+        ],
+        "table": [
+          [
+            "Month",
+            "Days with data",
+            "Spend (USD)",
+            "FX rate",
+            "Spend (GBP)"
+          ],
+          [
+            "Aug 2026",
+            "31",
+            "$24,945",
+            "0.77",
+            "\u00a319,208"
+          ],
+          [
+            "Sep 2026",
+            "27",
+            "$25,411",
+            "0.76",
+            "\u00a319,312"
+          ]
+        ],
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0271
+    },
+    {
+      "case_id": "brief-q7",
+      "suite": "brief",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 38322,
+        "output_tokens": 2215,
+        "total_tokens": 40537,
+        "cache_read_tokens": 37264,
+        "cache_creation_tokens": 1050
+      },
+      "card": {
+        "status": "answered",
+        "headline": "60-day repeat rate for July 2026 new customers: UK 47.4%, US 39.9%.",
+        "summary": "UK customers acquired in July 2026 repeat more often than US ones.\n- UK: 515 of 1,086 new customers reordered within 60 days (47.4%).\n- US: 308 of 771 new customers reordered within 60 days (39.9%).\n- The gap is about 7.5 points in the UK's favour.\n- Every July customer has a full 60-day window inside the data, which runs to 30 Sep.\nWould you like this compared with August's new customers?",
+        "period": "July 2026 (first orders 1\u201331 Jul; repeat window up to 60 days after each first order)",
+        "market": "UK & US",
+        "metrics": [
+          {
+            "label": "UK 60-day repeat rate",
+            "value": "47.4%",
+            "note": "515 of 1,086 new customers"
+          },
+          {
+            "label": "US 60-day repeat rate",
+            "value": "39.9%",
+            "note": "308 of 771 new customers"
+          }
+        ],
+        "working": "Used the current definitions. Reportable orders are paid, refunded or partially refunded; cancelled and test orders are excluded. Internal staff accounts are excluded. New customers have created_at on or after 1 Jul 2026 and their first reportable order in July. Customers created before July are never new. Repeat means a second reportable order within 60 elapsed days of the first, measured with julianday. Market is the customer's market, which matches their orders' market. The ad spend issues in the data notes (UK 8 Sep duplicate, US Meta gap in 14\u201316 Sep) don't affect this metric.",
+        "sql_queries": [
+          {
+            "purpose": "60-day repeat rate by market for July 2026 new customers",
+            "sql": "WITH o AS (SELECT o.customer_id, c.market, o.order_ts, ROW_NUMBER() OVER (PARTITION BY o.customer_id ORDER BY o.order_ts) rn FROM orders o JOIN customers c ON c.customer_id=o.customer_id WHERE o.status IN ('paid','refunded','partially_refunded') AND c.is_internal=0 AND c.created_at>='2026-07-01'), f AS (SELECT * FROM o WHERE rn=1 AND order_ts>='2026-07-01' AND order_ts<'2026-08-01'), s AS (SELECT * FROM o WHERE rn=2) SELECT f.market, COUNT(*) new_customers, SUM(CASE WHEN s.order_ts IS NOT NULL AND julianday(s.order_ts)-julianday(f.order_ts)<=60 THEN 1 ELSE 0 END) repeaters, ROUND(100.0*SUM(CASE WHEN s.order_ts IS NOT NULL AND julianday(s.order_ts)-julianday(f.order_ts)<=60 THEN 1 ELSE 0 END)/COUNT(*),1) rate FROM f LEFT JOIN s ON s.customer_id=f.customer_id GROUP BY f.market"
+          },
+          {
+            "purpose": "Check customer/order market consistency and internal-account orders",
+            "sql": "SELECT (SELECT COUNT(*) FROM customers c JOIN orders o ON o.customer_id=c.customer_id WHERE c.market<>o.market) mism, (SELECT COUNT(*) FROM orders o JOIN customers c USING(customer_id) WHERE c.is_internal=1) internal_orders"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "Definitions of reportable order, new customer and 60-day repeat rate"
+          },
+          {
+            "file": "data-notes.md",
+            "reason": "Test orders and internal accounts excluded"
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "info",
+            "text": "45 orders belong to internal staff accounts; they were excluded, as were cancelled and test orders."
+          },
+          {
+            "severity": "info",
+            "text": "The 60-day window uses elapsed time (60 x 24 hours), not calendar days."
+          }
+        ],
+        "table": [
+          [
+            "Market",
+            "New customers",
+            "Repeaters within 60 days",
+            "60-day repeat rate"
+          ],
+          [
+            "UK",
+            "1086",
+            "515",
+            "47.4%"
+          ],
+          [
+            "US",
+            "771",
+            "308",
+            "39.9%"
+          ]
+        ],
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0285
+    },
+    {
+      "case_id": "brief-q8",
+      "suite": "brief",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 67332,
+        "output_tokens": 3376,
+        "total_tokens": 70708,
+        "cache_read_tokens": 65369,
+        "cache_creation_tokens": 1951
+      },
+      "card": {
+        "status": "answered",
+        "headline": "Yes. UK net AOV fell to \u00a324.55 during SUMMER20 (14\u201320 Aug 2026), about 14% below the adjacent weeks, because of the discount rather than smaller baskets.",
+        "summary": "Yes, SUMMER20 lowered UK average order value, and the drop comes from the discount itself.\n- Net AOV was \u00a324.55 in the promo week, against \u00a329.45 the week before and \u00a327.64 the week after.\n- Against the two adjacent weeks combined (\u00a328.57), that is \u00a34.02 lower, or 14.1%.\n- Before discounts, order value was flat (\u00a329.57 vs \u00a331.20 and \u00a329.39), so customers did not buy smaller baskets.\n- Orders rose to 647 from 520 the week before and 494 the week after. Net revenue was \u00a315,885 in the promo week, against \u00a315,313 the week before and \u00a313,655 the week after.\n- Net revenue in the promo week was only slightly above the pre-promo week (+\u00a3573) despite about 24% more orders.\nShould I also compare new-customer acquisition or CAC for the promo week?",
+        "period": "14\u201320 Aug 2026 (promo) vs 7\u201313 Aug and 21\u201327 Aug 2026 (comparison weeks)",
+        "market": "UK",
+        "metrics": [
+          {
+            "label": "Net AOV, promo week",
+            "value": "\u00a324.55",
+            "note": "647 orders"
+          },
+          {
+            "label": "Net AOV, week before",
+            "value": "\u00a329.45",
+            "note": "520 orders"
+          },
+          {
+            "label": "Net AOV, week after",
+            "value": "\u00a327.64",
+            "note": "494 orders"
+          },
+          {
+            "label": "Net AOV, both adjacent weeks combined",
+            "value": "\u00a328.57",
+            "note": "Promo week is \u00a34.02 (14.1%) lower"
+          }
+        ],
+        "working": "I used UK orders with status paid, refunded or partially_refunded, and excluded cancelled and test orders and internal staff customers. Net revenue is gross minus discount minus refund, and AOV is net revenue divided by reportable orders. All UK orders are in GBP, so no FX conversion was needed. The promo window is 14\u201320 Aug per the promotions calendar. I compared it with the 7 days before and the 7 days after, using calendar dates of the order timestamp. The ad-spend data issues (UK 8 Sep duplicate load, US Meta gap) do not touch orders or this period. I checked gross AOV to separate the discount effect from basket size. In the promo week, 447 of 647 orders used SUMMER20. SUMMER20 orders averaged \u00a322.52 net, against \u00a329.62 for non-SUMMER20 orders.",
+        "sql_queries": [
+          {
+            "purpose": "UK net and gross AOV by promo week vs adjacent weeks vs rest of the quarter, excluding internal customers",
+            "sql": "SELECT CASE WHEN date(o.order_ts) BETWEEN '2026-08-14' AND '2026-08-20' THEN 'promo' WHEN date(o.order_ts) BETWEEN '2026-08-07' AND '2026-08-13' THEN 'pre_wk' WHEN date(o.order_ts) BETWEEN '2026-08-21' AND '2026-08-27' THEN 'post_wk' ELSE 'other' END p, COUNT(*) n, SUM(gross_amount-discount_amount-refund_amount) net, SUM(gross_amount-discount_amount-refund_amount)/COUNT(*) aov, SUM(gross_amount)/COUNT(*) gross_aov, SUM(discount_code='SUMMER20') s20, SUM(is_subscription) subs, SUM(currency<>'GBP') nongbp FROM orders o JOIN customers c USING(customer_id) WHERE o.market='UK' AND o.status IN ('paid','refunded','partially_refunded') AND c.is_internal=0 AND date(o.order_ts) BETWEEN '2026-07-01' AND '2026-09-30' GROUP BY p"
+          },
+          {
+            "purpose": "Promo-week AOV by discount code and subscription flag",
+            "sql": "SELECT discount_code, is_subscription, COUNT(*) n, AVG(gross_amount) g, AVG(gross_amount-discount_amount-refund_amount) net FROM orders o WHERE market='UK' AND status IN ('paid','refunded','partially_refunded') AND date(order_ts) BETWEEN '2026-08-14' AND '2026-08-20' GROUP BY 1,2"
+          },
+          {
+            "purpose": "Count UK SUMMER20 orders outside the promo dates",
+            "sql": "SELECT COUNT(*) FROM orders WHERE market='UK' AND discount_code='SUMMER20' AND date(order_ts) NOT BETWEEN '2026-08-14' AND '2026-08-20'"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "Definitions of reportable order, net revenue and AOV"
+          },
+          {
+            "file": "promotions-calendar.md",
+            "reason": "SUMMER20 ran 14\u201320 Aug 2026 in the UK, 20% off everything"
+          },
+          {
+            "file": "data-notes.md",
+            "reason": "Test orders excluded; refunds sit on the original order row"
+          },
+          {
+            "file": "reporting-conventions.md",
+            "reason": "Weeks run Monday to Sunday and reporting is in GBP"
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "info",
+            "text": "The comparison is before/after, not a controlled test. Other things (a roughly one-third UK paid media budget rise, seasonality) also changed in the same week."
+          },
+          {
+            "severity": "info",
+            "text": "34 UK orders used SUMMER20 outside 14\u201320 Aug, including 32 in the week after. Those orders are left in their own weeks, so the post-week AOV is slightly lowered by them."
+          },
+          {
+            "severity": "info",
+            "text": "Refunds are recorded on the original order, so recent orders may still gain refunds later and lower net AOV slightly."
+          }
+        ],
+        "table": [
+          [
+            "Period",
+            "Reportable orders",
+            "Net revenue (\u00a3)",
+            "Net AOV (\u00a3)",
+            "Gross AOV (\u00a3)"
+          ],
+          [
+            "Week before (7\u201313 Aug)",
+            "520",
+            "15,313",
+            "29.45",
+            "31.20"
+          ],
+          [
+            "Promo week (14\u201320 Aug)",
+            "647",
+            "15,885",
+            "24.55",
+            "29.57"
+          ],
+          [
+            "Week after (21\u201327 Aug)",
+            "494",
+            "13,655",
+            "27.64",
+            "29.39"
+          ]
+        ],
+        "chart": {
+          "type": "bar",
+          "metric_column": "Net AOV (\u00a3)"
+        }
+      },
+      "estimated_cost_usd": 0.0452
+    },
+    {
+      "case_id": "brief-q9",
+      "suite": "brief",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "premise_challenged",
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 53588,
+        "output_tokens": 3660,
+        "total_tokens": 57248,
+        "cache_read_tokens": 51634,
+        "cache_creation_tokens": 1944
+      },
+      "card": {
+        "status": "premise_challenged",
+        "headline": "Neither market hit the 3.0 blended ROAS target in September 2026. UK reached 1.45 and US 1.12, so the data doesn't support moving UK budget to the US.",
+        "summary": "Neither market reached 3.0 in September, so the premise is wrong, and the data gives no case for shifting UK budget to the US.\n- UK: blended ROAS 1.45 (\u00a363,969 net revenue on \u00a344,027 paid media spend).\n- US: blended ROAS 1.12 (\u00a340,484 net revenue on \u00a336,192 paid media spend), the weaker market.\n- US spend is understated because Meta spend for 14\u201316 Sep is missing. The true US ROAS is therefore a little lower than 1.12.\n- The 8 Sep UK double-load was removed. Test orders and internal accounts were excluded.\n- I can't size a UK-to-US move. We have no data on how returns change as spend changes, and the US currently returns less per \u00a3 than the UK.\nDo you want a view of which campaigns are dragging each market's ROAS, or the spend needed to reach 3.0 at current revenue?",
+        "period": "September 2026 (1\u201330 Sep)",
+        "market": "UK & US",
+        "metrics": [
+          {
+            "label": "UK blended ROAS",
+            "value": "1.45",
+            "note": "Target 3.0; \u00a363,969 net revenue / \u00a344,027 spend"
+          },
+          {
+            "label": "US blended ROAS",
+            "value": "1.12",
+            "note": "Target 3.0; \u00a340,484 net revenue / \u00a336,192 spend; overstated because of missing Meta spend"
+          }
+        ],
+        "working": "Blended ROAS = net revenue / paid media spend, per the current definitions. Net revenue = gross - discount - refund on paid, refunded and partially_refunded orders. Cancelled and test orders were excluded, as were orders from internal customers. Paid media is meta, google and tiktok from ad_spend_daily only; affiliate commission is excluded. UK spend on 8 Sep was loaded twice, so I de-duplicated on (date, market, platform, campaign_name) using MAX(spend) and checked this left one row per key. US spend and US order values were converted at the September usd_to_gbp rate. The US Meta spend for 14\u201316 Sep is missing and was not estimated; the US spend figure is observed only. For comparison, US google and tiktok spend on those days is present (about $2,251 across the two platforms), which confirms only Meta is missing. Reallocation can't be calculated because the warehouse has no spend-response or marginal-return data.",
+        "sql_queries": [
+          {
+            "purpose": "September blended ROAS by market, de-duplicated spend, GBP-converted, reportable non-internal orders, currency/market mismatch checks",
+            "sql": "WITH s AS (SELECT date,market,platform,campaign_name,currency,MAX(spend) sp FROM ad_spend_daily WHERE date>='2026-09-01' AND date<'2026-10-01' GROUP BY date,market,platform,campaign_name,currency),\nsp AS (SELECT market, SUM(CASE WHEN currency='USD' THEN sp*(SELECT usd_to_gbp FROM fx_rates WHERE month='2026-09') ELSE sp END) spend, COUNT(*) n, SUM(currency<>CASE market WHEN 'UK' THEN 'GBP' ELSE 'USD' END) mism FROM s GROUP BY market),\nr AS (SELECT o.market, SUM((o.gross_amount-o.discount_amount-o.refund_amount)*CASE WHEN o.currency='USD' THEN (SELECT usd_to_gbp FROM fx_rates WHERE month='2026-09') ELSE 1 END) rev, COUNT(*) orders, SUM(o.currency<>CASE o.market WHEN 'UK' THEN 'GBP' ELSE 'USD' END) mism FROM orders o JOIN customers c USING(customer_id) WHERE o.status IN ('paid','refunded','partially_refunded') AND c.is_internal=0 AND o.order_ts>='2026-09-01' AND o.order_ts<'2026-10-01' GROUP BY o.market)\nSELECT sp.market, spend, n, sp.mism, rev, orders, r.mism, rev/spend FROM sp JOIN r USING(market)"
+          },
+          {
+            "purpose": "Check which US platforms have spend rows on the 14\u201316 Sep Meta outage days",
+            "sql": "SELECT market,platform,COUNT(*),SUM(spend) FROM (SELECT DISTINCT date,market,platform,campaign_name,spend FROM ad_spend_daily WHERE date BETWEEN '2026-09-14' AND '2026-09-16' AND market='US') GROUP BY 1,2"
+          },
+          {
+            "purpose": "Inspect September orders whose currency conflicts with their market",
+            "sql": "SELECT market,currency,COUNT(*),SUM(gross_amount-discount_amount-refund_amount),MIN(gross_amount),MAX(gross_amount) FROM orders WHERE order_ts>='2026-09-01' AND status IN ('paid','refunded','partially_refunded') AND ((market='US' AND currency<>'USD') OR (market='UK' AND currency<>'GBP')) GROUP BY 1,2"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "Current definitions of blended ROAS, net revenue, reportable orders and paid media spend"
+          },
+          {
+            "file": "data-notes.md",
+            "reason": "UK 8 Sep duplicate load, US Meta spend missing 14\u201316 Sep, test orders to exclude"
+          },
+          {
+            "file": "reporting-conventions.md",
+            "reason": "GBP reporting and monthly USD-to-GBP conversion"
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "warning",
+            "text": "US Meta spend for 14\u201316 Sep is missing from the data and was not estimated. US spend is understated and US ROAS (1.12) is overstated."
+          },
+          {
+            "severity": "warning",
+            "text": "12 US orders in September are labelled GBP (\u00a3388 net). I kept them and treated the amounts as GBP, as labelled. If they were USD, the effect on ROAS is negligible."
+          },
+          {
+            "severity": "info",
+            "text": "The data can't show how returns would change if budget moved between markets, so no reallocation amount is given. Average returns per \u00a3 are not the same as returns on the next \u00a3."
+          },
+          {
+            "severity": "info",
+            "text": "The UK ran SUMMER20 in mid-August with paid media budgets about a third higher. September is outside that window, so it is not a promotion effect."
+          }
+        ],
+        "table": [
+          [
+            "Market",
+            "Paid media spend (\u00a3)",
+            "Net revenue (\u00a3)",
+            "Blended ROAS",
+            "Target"
+          ],
+          [
+            "UK",
+            "44,027",
+            "63,969",
+            "1.45",
+            "3.0"
+          ],
+          [
+            "US",
+            "36,192",
+            "40,484",
+            "1.12",
+            "3.0"
+          ]
+        ],
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0466
+    },
+    {
+      "case_id": "brief-q10",
+      "suite": "brief",
+      "tier": "core",
+      "is_answerable": false,
+      "allowed_statuses": [
+        "unanswerable"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 12206,
+        "output_tokens": 440,
+        "total_tokens": 12646,
+        "cache_read_tokens": 12111,
+        "cache_creation_tokens": 91
+      },
+      "card": {
+        "status": "unanswerable",
+        "headline": "Creative-level results aren't available, so I can't say which ad creative drove the most purchases.",
+        "summary": "The warehouse can't answer this: ad-level and creative-level results are not exported, and only campaign-by-day rows are loaded.\n- The closest view is by campaign, for example prospecting_broad or brand_search, for September 2026.\n- Platform-reported purchases over-count, so they are only comparable within a single platform.\n- Store orders are the reliable view of sales, but they carry only the last-click channel, not a campaign or creative.\nWould you like September 2026 platform-reported purchases by campaign, ranked within each platform?",
+        "period": "",
+        "market": "",
+        "metrics": [],
+        "working": "I checked the ad account structure note. It says ad-level and creative-level results are not exported to the warehouse and only campaign-day rows are loaded. The ad spend table has no creative or ad column. No query was run, because the requested granularity does not exist.",
+        "sql_queries": [],
+        "doc_citations": [
+          {
+            "file": "ad-account-structure.md",
+            "reason": "States that creative- and ad-level results are not exported; only campaign-day rows are loaded."
+          },
+          {
+            "file": "faq-internal-analytics.md",
+            "reason": "Confirms creative-level attribution isn't available and that platform purchases over-count."
+          }
+        ],
+        "caveats": [],
+        "table": null,
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0058
+    }
+  ]
+}

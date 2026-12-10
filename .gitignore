@@ -1,0 +1,40 @@
+# secrets and local state (never commit)
+.env
+.env.*
+!.env.example
+data/
+*.state.json
+.agent-browser/
+
+# python / tooling
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+dist/
+.DS_Store
+
+# AI-assistant config: ship only the project rules CLAUDE.md points to
+.claude/*
+!.claude/rules/
+.gemini/
+
+# working notes and the brief itself
+research/
+*.pdf
+
+# eval/benchmark output: keep only the runs the README and reports cite
+evals/results/*
+!evals/results/eval-regression-20261209T132803Z-666539.*
+!evals/results/eval-golden-20261209T131611Z-915b61.*
+!evals/results/eval-stress-20261209T131152Z-191cd1.*
+!evals/results/eval-regression-20261209T183101Z-6f66f9.*
+!evals/results/eval-regression-20261209T194337Z-f5f251.*
+!evals/results/eval-golden-20261209T183439Z-9541bd.*
+!evals/results/eval-brief-20261209T183538Z-d3160e.*
+!evals/results/eval-unseen-20261209T183630Z-e5db61.*
+!evals/results/eval-holdout-20261209T183716Z-18666a.*
+!evals/results/eval-stress-20261209T183238Z-5462ee.*
+!evals/results/bench-*
+*.partial.jsonl

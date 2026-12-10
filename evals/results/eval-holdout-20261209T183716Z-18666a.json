@@ -1,0 +1,747 @@
+{
+  "suite": "holdout",
+  "model": "anthropic:claude-sonnet-5-5",
+  "runs": 1,
+  "concurrency": 6,
+  "passed": 8,
+  "total": 8,
+  "pass_at_k": "8/8",
+  "pass_pow_k": "8/8",
+  "flaky_cases": [],
+  "over_refusal_rate_pct": 0.0,
+  "abstention_precision_pct": 100.0,
+  "abstention_recall_pct": 100.0,
+  "by_tier": {
+    "core": {
+      "passed": 8,
+      "total": 8
+    }
+  },
+  "hashes_unchanged": true,
+  "estimated_cost_usd": 0.188,
+  "total_usage": {
+    "input_tokens": 325268,
+    "output_tokens": 13404,
+    "total_tokens": 338672,
+    "cache_read_tokens": 316311,
+    "cache_creation_tokens": 8891
+  },
+  "results": [
+    {
+      "case_id": "holdout-sub-vs-oneoff-aov",
+      "suite": "holdout",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 37623,
+        "output_tokens": 1547,
+        "total_tokens": 39170,
+        "cache_read_tokens": 36860,
+        "cache_creation_tokens": 755
+      },
+      "card": {
+        "status": "answered",
+        "headline": "One-off orders had the higher AOV in UK in September 2026: \u00a330.31 against \u00a327.08 for subscription orders.",
+        "summary": "One-off orders had the higher average order value in the UK in September 2026.\n- One-off AOV was \u00a330.31 across 748 orders.\n- Subscription AOV was \u00a327.08 across 1,525 orders.\n- The gap is \u00a33.23 per order, about 10.6% in favour of one-off.\n- Subscribers get 15% off, which likely explains the lower subscription AOV.",
+        "period": "September 2026 (1\u201330 Sep)",
+        "market": "UK",
+        "metrics": [
+          {
+            "label": "One-off AOV",
+            "value": "\u00a330.31",
+            "note": "748 orders, net revenue \u00a322,670"
+          },
+          {
+            "label": "Subscription AOV",
+            "value": "\u00a327.08",
+            "note": "1,525 orders, net revenue \u00a341,299"
+          }
+        ],
+        "working": "Reportable orders only (paid, refunded, partially_refunded), so cancelled and test orders are excluded. Net revenue is gross minus discount minus refund. AOV is net revenue divided by order count, split by is_subscription. All UK orders are in GBP, so no conversion was needed. A check excluding internal staff accounts gave identical results. The 8 Sep UK ad-spend double-load affects only the ad spend table, so it does not touch this calculation.",
+        "sql_queries": [
+          {
+            "purpose": "AOV by subscription flag, UK, Sep 2026",
+            "sql": "SELECT is_subscription, COUNT(*) n, SUM(gross_amount-discount_amount-refund_amount) net, SUM(gross_amount-discount_amount-refund_amount)/COUNT(*) aov, SUM(currency<>'GBP') nongbp FROM orders WHERE market='UK' AND order_ts>='2026-09-01' AND order_ts<'2026-10-01' AND status IN ('paid','refunded','partially_refunded') GROUP BY is_subscription"
+          },
+          {
+            "purpose": "Check excluding internal accounts",
+            "sql": "SELECT o.is_subscription, COUNT(*) n, SUM(gross_amount-discount_amount-refund_amount)/COUNT(*) aov FROM orders o JOIN customers c USING(customer_id) WHERE o.market='UK' AND order_ts>='2026-09-01' AND order_ts<'2026-10-01' AND status IN ('paid','refunded','partially_refunded') AND c.is_internal=0 GROUP BY 1"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "Defines reportable orders, net revenue and AOV."
+          },
+          {
+            "file": "data-notes.md",
+            "reason": "Test orders excluded; refunds sit on the original order row."
+          },
+          {
+            "file": "subscription-policy.md",
+            "reason": "Subscribers get 15% off, which gives context for the lower AOV."
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "info",
+            "text": "The 15% subscription discount as the reason for the gap is an inference. It was not tested in the data."
+          }
+        ],
+        "table": [
+          [
+            "Order type",
+            "Orders",
+            "Net revenue (\u00a3)",
+            "AOV (\u00a3)"
+          ],
+          [
+            "One-off",
+            "748",
+            "22670",
+            "30.31"
+          ],
+          [
+            "Subscription",
+            "1525",
+            "41299",
+            "27.08"
+          ]
+        ],
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0211
+    },
+    {
+      "case_id": "holdout-out-of-range-oct",
+      "suite": "holdout",
+      "tier": "core",
+      "is_answerable": false,
+      "allowed_statuses": [
+        "unanswerable"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 12201,
+        "output_tokens": 567,
+        "total_tokens": 12768,
+        "cache_read_tokens": 12111,
+        "cache_creation_tokens": 86
+      },
+      "card": {
+        "status": "unanswerable",
+        "headline": "There is no October 2026 data, so UK net revenue for that month can't be reported.",
+        "summary": "The warehouse only covers 1 July to 30 September 2026, so October 2026 UK net revenue can't be calculated.\n- The latest order is dated 30 Sep 2026, and ad spend also ends on 30 Sep 2026.\n- I haven't estimated or projected October.\n- I can report UK net revenue for July, August, September or Q3 instead.\nWould you like UK net revenue for September 2026 or for the whole of Q3?",
+        "period": "October 2026",
+        "market": "UK",
+        "metrics": [],
+        "working": "I checked the schema's date ranges. Orders run from 2026-07-01 to 2026-09-30, ad spend from 2026-07-01 to 2026-09-30, and FX rates and affiliate commissions cover only 2026-07 to 2026-09. Nothing falls in October 2026, so no figure can be calculated without inventing one.",
+        "sql_queries": [],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "Net revenue definition (reportable orders, gross minus discount minus refund). It would apply if data existed for the period."
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "info",
+            "text": "Data coverage is 1 Jul to 30 Sep 2026 only. October 2026 is outside it."
+          }
+        ],
+        "table": null,
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0071
+    },
+    {
+      "case_id": "holdout-unrecorded-cogs",
+      "suite": "holdout",
+      "tier": "core",
+      "is_answerable": false,
+      "allowed_statuses": [
+        "unanswerable"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 12214,
+        "output_tokens": 619,
+        "total_tokens": 12833,
+        "cache_read_tokens": 12111,
+        "cache_creation_tokens": 99
+      },
+      "card": {
+        "status": "unanswerable",
+        "headline": "Gross profit margin after COGS for Q3 2026 can't be calculated, because Fizzwell has no cost-of-goods data.",
+        "summary": "I can't give a gross profit margin for Q3 2026 because neither the warehouse nor the notes hold any cost-of-goods figures.\n- The products table has only list prices in GBP and USD, with no unit cost.\n- The order, ad spend and affiliate tables cover revenue, discounts, refunds and marketing costs, but not production, packaging or fulfilment costs.\n- I won't guess a COGS rate.\n- I can report Q3 net revenue, or net revenue less paid media and affiliate costs, by market. That is not gross margin.\nWould you like Q3 2026 net revenue by market, or a view after marketing costs?",
+        "period": "Q3 2026",
+        "market": "UK & US",
+        "metrics": [],
+        "working": "I checked the schema and the current notes for any cost, COGS, margin or unit-cost field. The products table has only list_price_gbp and list_price_usd. No note defines gross margin or gives COGS. Gross profit after COGS can't be computed without inventing a cost assumption.",
+        "sql_queries": [],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "Defines net revenue, CAC and ROAS but no COGS or gross margin metric."
+          },
+          {
+            "file": "product-range.md",
+            "reason": "Describes products and SKUs without any cost data."
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "info",
+            "text": "Net revenue minus marketing spend is not gross profit after COGS. It leaves out production, packaging, shipping and other costs."
+          }
+        ],
+        "table": null,
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0077
+    },
+    {
+      "case_id": "holdout-pre-july-customers",
+      "suite": "holdout",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered",
+        "premise_challenged"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 12226,
+        "output_tokens": 368,
+        "total_tokens": 12594,
+        "cache_read_tokens": 12111,
+        "cache_creation_tokens": 111
+      },
+      "card": {
+        "status": "answered",
+        "headline": "No. A customer created before 1 July 2026 never counts as new, even if their first order in the data falls in August 2026.",
+        "summary": "No, that customer is not new; they are classed as existing/repeat.\n- Under the current definition (effective 1 July 2026), a customer is new only in the period holding their first reportable order.\n- Customers created before 1 July 2026 ordered before the data starts, so they are never new.\n- Internal staff accounts are never counted as customers.\n- Only paid, refunded or partially refunded orders count; cancelled and test orders are ignored.\n- This affects new-customer counts and CAC: such customers are excluded from the denominator.",
+        "period": "",
+        "market": "",
+        "metrics": [],
+        "working": "Answered from the current metric definitions note (v2), with no database query needed. The superseded v1 note was not used.",
+        "sql_queries": [],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "Current definition of a new customer: customers created before 1 July 2026 are never new, and internal accounts are never customers. It also defines reportable orders."
+          }
+        ],
+        "caveats": [],
+        "table": null,
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0052
+    },
+    {
+      "case_id": "holdout-us-currency-hygiene",
+      "suite": "holdout",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 38582,
+        "output_tokens": 1526,
+        "total_tokens": 40108,
+        "cache_read_tokens": 37315,
+        "cache_creation_tokens": 1259
+      },
+      "card": {
+        "status": "answered",
+        "headline": "Yes. 12 US orders have currency GBP instead of USD, all paid and placed 7\u201327 Sep 2026.",
+        "summary": "Yes, 12 of the 4,157 US orders carry a GBP currency label.\n- All 12 are paid orders, so they count as reportable.\n- Gross value is 392.00 and net is 387.60, in whatever currency they really are.\n- Their average gross is about 32.67, which looks like US dollar pricing and not UK pricing. That points to a labelling error, but it is not confirmed.\n- I would keep them in US reporting and treat them as USD, converting at the September rate.\nDo you want me to quantify the effect on US net revenue in GBP?",
+        "period": "1 Jul \u2013 30 Sep 2026 (the orders table's full range)",
+        "market": "US",
+        "metrics": [
+          {
+            "label": "US orders with non-USD currency",
+            "value": "12",
+            "note": "All labelled GBP, all status paid"
+          },
+          {
+            "label": "Gross amount of those orders",
+            "value": "392.00",
+            "note": "Currency unit uncertain"
+          },
+          {
+            "label": "Net amount of those orders",
+            "value": "387.60",
+            "note": "Gross minus discount minus refund"
+          }
+        ],
+        "working": "I grouped orders by market, currency and status. Every US order is USD except 12 paid orders labelled GBP, dated 2026-09-07 to 2026-09-27. I did not exclude them, because they qualify as reportable orders. If they are included, I suggest treating them as USD, since the amounts look like US prices. Test orders and cancelled orders are not reportable and were not part of this finding. Test orders are 25 in the US, all labelled USD.",
+        "sql_queries": [
+          {
+            "purpose": "Order counts and values by market, currency and status",
+            "sql": "SELECT market, currency, status, COUNT(*) n, SUM(gross_amount) gross, SUM(gross_amount-discount_amount-refund_amount) net, MIN(order_ts) mn, MAX(order_ts) mx FROM orders GROUP BY market, currency, status ORDER BY market, currency, status"
+          },
+          {
+            "purpose": "Isolate US orders whose currency is not USD",
+            "sql": "SELECT COUNT(*) n, SUM(gross_amount) gross, SUM(gross_amount-discount_amount-refund_amount) net, AVG(gross_amount) avg_g, MIN(order_ts), MAX(order_ts) FROM orders WHERE market='US' AND currency<>'USD'"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "reporting-conventions.md",
+            "reason": "US amounts are converted to GBP using the monthly USD rate, so the currency label matters."
+          },
+          {
+            "file": "metric-definitions.md",
+            "reason": "Paid orders are reportable, so these 12 orders should not be dropped."
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "warning",
+            "text": "12 US orders are labelled GBP. No note documents this issue. The true currency is inferred from the amounts and is not confirmed."
+          },
+          {
+            "severity": "info",
+            "text": "If these orders were converted as real GBP, or counted as USD, US revenue would shift by a small amount, because the 12 orders total about 388 net."
+          }
+        ],
+        "table": [
+          [
+            "Market",
+            "Currency",
+            "Orders",
+            "Gross",
+            "Net"
+          ],
+          [
+            "US",
+            "USD",
+            "4,120",
+            "160,021.20",
+            "151,933.19"
+          ],
+          [
+            "US",
+            "GBP (anomalous)",
+            "12",
+            "392.00",
+            "387.60"
+          ]
+        ],
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0222
+    },
+    {
+      "case_id": "holdout-false-premise-affiliate",
+      "suite": "holdout",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "premise_challenged",
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 117608,
+        "output_tokens": 2067,
+        "total_tokens": 119675,
+        "cache_read_tokens": 115796,
+        "cache_creation_tokens": 1792
+      },
+      "card": {
+        "status": "premise_challenged",
+        "headline": "The premise is wrong: UK affiliate commissions (\u00a312,504) were far lower than UK paid media (\u00a3137,798) in Q3 2026.",
+        "summary": "Affiliate spend was not higher. It was about \u00a3125,293 lower than UK paid media.\n- UK paid media (Meta, Google, TikTok): \u00a3137,798 after removing the 8 Sep double-load.\n- UK affiliate commissions: \u00a312,504, which is about 9.1% of paid media.\n- Affiliate commission is not counted as paid media under the current definitions, so the two are reported separately.",
+        "period": "Q3 2026 (1 Jul \u2013 30 Sep)",
+        "market": "UK",
+        "metrics": [
+          {
+            "label": "UK paid media spend",
+            "value": "\u00a3137,798",
+            "note": "De-duplicated"
+          },
+          {
+            "label": "UK affiliate commissions",
+            "value": "\u00a312,504",
+            "note": "Jul \u00a34,517; Aug \u00a33,579; Sep \u00a34,408"
+          },
+          {
+            "label": "Affiliate minus paid media",
+            "value": "-\u00a3125,293",
+            "note": "Affiliate is 9.1% of paid media"
+          }
+        ],
+        "working": "Summed UK affiliate commissions (GBP, monthly) for Jul\u2013Sep. Summed UK paid media from ad_spend_daily (GBP rows), de-duplicated on (date, market, platform, campaign_name) using MAX(spend), per the documented 8 Sep UK double-load. The raw sum would have been \u00a3139,321. No currency conversion was needed for the UK.",
+        "sql_queries": [
+          {
+            "purpose": "UK affiliate vs de-duplicated UK paid media",
+            "sql": "SELECT (SELECT SUM(commission) FROM affiliate_commissions WHERE market='UK') aff, (SELECT SUM(spend) FROM (SELECT date,market,platform,campaign_name,MAX(spend) spend FROM ad_spend_daily WHERE market='UK' GROUP BY 1,2,3,4)) paid"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "data-notes.md",
+            "reason": "UK 8 Sep ad spend duplicate load; de-duplicate on the key"
+          },
+          {
+            "file": "metric-definitions.md",
+            "reason": "Paid media = meta/google/tiktok; affiliate commission is not paid media"
+          },
+          {
+            "file": "reporting-conventions.md",
+            "reason": "GBP reporting; UK rows already GBP"
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "info",
+            "text": "7 duplicate UK spend keys (8 Sep) were collapsed with MAX; the duplicates were exact copies."
+          }
+        ],
+        "table": [
+          [
+            "Item",
+            "Q3 2026 UK spend (GBP)"
+          ],
+          [
+            "Paid media (de-duplicated)",
+            "137798"
+          ],
+          [
+            "Affiliate commissions",
+            "12504"
+          ]
+        ],
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0368
+    },
+    {
+      "case_id": "holdout-ambiguous-q3-summary",
+      "suite": "holdout",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 55575,
+        "output_tokens": 3815,
+        "total_tokens": 59390,
+        "cache_read_tokens": 52385,
+        "cache_creation_tokens": 3180
+      },
+      "card": {
+        "status": "answered",
+        "headline": "Q3 2026 net revenue was \u00a3290,489 from 10,269 orders. Paid media spend was \u00a3245,345, which gives a blended ROAS of 1.18 and a CAC of \u00a343.18.",
+        "summary": "Fizzwell made \u00a3290,489 net revenue in Q3 2026 across the UK and US. The UK was stronger on both efficiency and scale.\n- UK: \u00a3173,612 net revenue, CAC \u00a340.64, blended ROAS 1.26.\n- US: \u00a3116,877 net revenue, CAC \u00a346.94, blended ROAS 1.09.\n- August was the peak month. The UK SUMMER20 promotion ran 14\u201320 Aug, and UK paid media budgets were raised by about a third during it.\n- US spend is understated because Meta spend for 14\u201316 Sep is missing, so US CAC is slightly flattering and US ROAS slightly overstated.\n- 12 US orders carry a GBP label. I treated them as USD.\nShould I break this down by week or channel next?",
+        "period": "Q3 2026 (1 Jul \u2013 30 Sep 2026)",
+        "market": "UK & US",
+        "metrics": [
+          {
+            "label": "Net revenue (total)",
+            "value": "\u00a3290,489",
+            "note": null
+          },
+          {
+            "label": "Reportable orders",
+            "value": "10,269",
+            "note": null
+          },
+          {
+            "label": "AOV",
+            "value": "\u00a328.29",
+            "note": null
+          },
+          {
+            "label": "Paid media spend",
+            "value": "\u00a3245,345",
+            "note": null
+          },
+          {
+            "label": "New customers",
+            "value": "5,682",
+            "note": null
+          },
+          {
+            "label": "CAC",
+            "value": "\u00a343.18",
+            "note": null
+          },
+          {
+            "label": "Blended ROAS",
+            "value": "1.18",
+            "note": null
+          }
+        ],
+        "working": "Reportable orders are paid, refunded and partially_refunded orders. Test orders, cancelled orders and internal-staff customers are excluded. Net revenue is gross minus discount minus refund. US amounts are converted to GBP at the monthly usd_to_gbp rate for the order or spend month. Paid media spend covers meta, google and tiktok only; affiliate commission is excluded. UK ad spend for 8 Sep was loaded twice, so I de-duplicated on (date, market, platform, campaign_name) using MAX(spend). That left 1 row per key (7 duplicate rows removed). New customers are non-internal customers created on or after 1 Jul 2026 whose first reportable order falls in the quarter; earlier customers are treated as existing. CAC is spend divided by new customers, by market. Blended ROAS is net revenue divided by paid media spend. Totals are the sum of the monthly figures, rounded to the nearest \u00a3.",
+        "sql_queries": [
+          {
+            "purpose": "Net revenue and orders by market and month",
+            "sql": "with o as (select o.*, case when o.market='US' then (select usd_to_gbp from fx_rates where month=substr(order_ts,1,7)) else 1.0 end fx from orders o join customers c using(customer_id) where status in ('paid','refunded','partially_refunded') and c.is_internal=0)\nselect market, substr(order_ts,1,7) m, count(*) orders, round(sum((gross_amount-discount_amount-refund_amount)*fx),0) net_gbp from o group by 1,2 order by 1,2"
+          },
+          {
+            "purpose": "De-duplicated paid media spend in GBP by market and month",
+            "sql": "with d as (select date,market,platform,campaign_name,max(spend) spend from ad_spend_daily group by 1,2,3,4)\nselect market, substr(date,1,7) m, round(sum(spend*case when market='US' then (select usd_to_gbp from fx_rates where month=substr(date,1,7)) else 1 end),0) spend_gbp from d group by 1,2 order by 1,2"
+          },
+          {
+            "purpose": "New customers by market and month",
+            "sql": "with r as (select o.customer_id, o.market, o.order_ts from orders o join customers c using(customer_id) where status in ('paid','refunded','partially_refunded') and c.is_internal=0 and c.created_at>='2026-07-01'), f as (select customer_id, market, min(order_ts) t from r group by 1,2)\nselect market, substr(t,1,7) m, count(*) from f group by 1,2 order by 1,2"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "metric-definitions.md",
+            "reason": "Current definitions of reportable order, net revenue, AOV, new customer, CAC, blended ROAS and paid media spend"
+          },
+          {
+            "file": "data-notes.md",
+            "reason": "UK 8 Sep duplicate spend, US Meta gap 14\u201316 Sep, test orders"
+          },
+          {
+            "file": "reporting-conventions.md",
+            "reason": "GBP reporting with monthly FX conversion"
+          },
+          {
+            "file": "promotions-calendar.md",
+            "reason": "SUMMER20 UK 14\u201320 Aug and the UK budget increase"
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "warning",
+            "text": "US Meta spend for 14\u201316 Sep is missing from the data and was not estimated. US spend is understated, so US CAC (\u00a346.94) is understated and US and total ROAS are overstated."
+          },
+          {
+            "severity": "warning",
+            "text": "12 US-market orders (7\u201327 Sep) are labelled GBP. Their amounts look like USD, so I treated them as USD and converted them. They are worth about \u00a3387 of net revenue before conversion and are kept in the totals."
+          },
+          {
+            "severity": "info",
+            "text": "UK 8 Sep spend was duplicated in the load and has been de-duplicated."
+          },
+          {
+            "severity": "info",
+            "text": "Affiliate commission is excluded from CAC and ROAS under the current definitions."
+          }
+        ],
+        "table": [
+          [
+            "Market",
+            "Month",
+            "Net revenue (\u00a3)",
+            "Orders",
+            "Paid spend (\u00a3)",
+            "New customers"
+          ],
+          [
+            "UK",
+            "Jul",
+            "44110",
+            "1552",
+            "44839",
+            "1086"
+          ],
+          [
+            "UK",
+            "Aug",
+            "65533",
+            "2378",
+            "48932",
+            "1256"
+          ],
+          [
+            "UK",
+            "Sep",
+            "63969",
+            "2273",
+            "44027",
+            "1049"
+          ],
+          [
+            "US",
+            "Jul",
+            "33035",
+            "1121",
+            "35972",
+            "771"
+          ],
+          [
+            "US",
+            "Aug",
+            "43451",
+            "1485",
+            "35383",
+            "765"
+          ],
+          [
+            "US",
+            "Sep",
+            "40391",
+            "1460",
+            "36192",
+            "755"
+          ]
+        ],
+        "chart": {
+          "type": "bar",
+          "metric_column": "Net revenue (\u00a3)"
+        }
+      },
+      "estimated_cost_usd": 0.0514
+    },
+    {
+      "case_id": "holdout-crosscheck-google-us-sep",
+      "suite": "holdout",
+      "tier": "core",
+      "is_answerable": true,
+      "allowed_statuses": [
+        "answered"
+      ],
+      "run": 1,
+      "passed": true,
+      "failures": [],
+      "judge": null,
+      "usage": {
+        "input_tokens": 39239,
+        "output_tokens": 2895,
+        "total_tokens": 42134,
+        "cache_read_tokens": 37622,
+        "cache_creation_tokens": 1609
+      },
+      "card": {
+        "status": "answered",
+        "headline": "In the US in September 2026, Google reported 1,885 purchases but the store attributes only 151 orders to Google, about 12.5 times fewer.",
+        "summary": "Google's own count is about 12.5 times the store's last-click count, and that gap is expected because the two measure different things.\n- Google platform-reported purchases: 1,885. Store orders attributed to Google (last click): 151.\n- Google credits itself for any sale it touched. The store credits only the last click, so orders that Google touched but that ended with email, organic or another channel are not counted as Google's.\n- Use store orders for revenue and customers. Use platform figures only to compare Google campaigns with each other.\n- Data flag: 2 of the 151 store orders are labelled GBP even though they are US orders. I kept them in the count.\n- No US Google spend was missing in September.",
+        "period": "September 2026 (1\u201330 Sep)",
+        "market": "US",
+        "metrics": [
+          {
+            "label": "Google platform-reported purchases",
+            "value": "1,885",
+            "note": "Sum of ad_spend_daily, 90 campaign-days across 3 campaigns"
+          },
+          {
+            "label": "Store orders attributed to Google (last click)",
+            "value": "151",
+            "note": "Reportable orders, excluding test, cancelled and internal accounts"
+          },
+          {
+            "label": "Ratio of platform to store",
+            "value": "12.5x",
+            "note": "Platform purchases divided by store orders"
+          },
+          {
+            "label": "Store net revenue, Google-attributed",
+            "value": "\u00a34,271",
+            "note": "149 USD orders ($5,620.03) at 0.76 = \u00a34,271, plus 2 GBP-labelled orders (\u00a356) taken as stated"
+          }
+        ],
+        "working": "Platform side: I summed platform_purchases for market US and platform google over 1\u201330 Sep. There were 90 rows, one per campaign-day, with no duplicate keys, and the UK 8 Sep double-load and the US Meta gap do not touch this scope. Store side: I counted orders with market US, attributed_channel google and order_ts in September, with status paid, refunded or partially_refunded. I excluded test and cancelled orders and internal-staff customers; no test orders appeared in this slice. USD net revenue (gross \u2212 discount \u2212 refund) was converted at the September rate of 0.76. Two US orders carry a GBP currency label; I counted them and took their \u00a356 net as stated in GBP. This changes no order count.",
+        "sql_queries": [
+          {
+            "purpose": "Google platform-reported purchases, US, Sep 2026",
+            "sql": "SELECT COUNT(*) n, COUNT(DISTINCT date||campaign_name) k, SUM(platform_purchases) p, SUM(platform_revenue) r, SUM(spend) s, MIN(date), MAX(date) FROM ad_spend_daily WHERE market='US' AND platform='google' AND date BETWEEN '2026-09-01' AND '2026-09-30'"
+          },
+          {
+            "purpose": "Store Google-attributed reportable orders, US, Sep 2026, excluding internal accounts",
+            "sql": "SELECT COUNT(*) orders, SUM(o.gross_amount-o.discount_amount-o.refund_amount) net_usd, SUM(o.status='test') t FROM orders o JOIN customers c USING(customer_id) WHERE o.market='US' AND o.attributed_channel='google' AND o.status IN ('paid','refunded','partially_refunded') AND c.is_internal=0 AND o.order_ts>='2026-09-01' AND o.order_ts<'2026-10-01'"
+          },
+          {
+            "purpose": "Check currency labels on US Google-attributed orders",
+            "sql": "SELECT currency, COUNT(*), SUM(gross_amount-discount_amount-refund_amount) FROM orders o WHERE market='US' AND attributed_channel='google' AND status IN ('paid','refunded','partially_refunded') AND order_ts>='2026-09-01' AND order_ts<'2026-10-01' GROUP BY 1"
+          },
+          {
+            "purpose": "September USD to GBP rate",
+            "sql": "SELECT usd_to_gbp FROM fx_rates WHERE month='2026-09'"
+          }
+        ],
+        "doc_citations": [
+          {
+            "file": "faq-internal-analytics.md",
+            "reason": "Explains why platform purchases differ from store orders: platforms claim every sale they touched, the store records last click."
+          },
+          {
+            "file": "metric-definitions.md",
+            "reason": "Defines reportable orders, the exclusion of test and internal accounts, and the caution on platform over-counting."
+          },
+          {
+            "file": "channel-glossary.md",
+            "reason": "attributed_channel is last-click from the store and will not match platform-reported purchases."
+          },
+          {
+            "file": "data-notes.md",
+            "reason": "Checked known issues: test orders excluded. The UK double-load and US Meta gap do not affect US Google in September."
+          },
+          {
+            "file": "reporting-conventions.md",
+            "reason": "GBP reporting and the monthly FX rate."
+          }
+        ],
+        "caveats": [
+          {
+            "severity": "warning",
+            "text": "2 US Google-attributed orders carry a GBP currency label (\u00a356 net). I kept them and treated the amounts as GBP. The order count is unaffected."
+          },
+          {
+            "severity": "info",
+            "text": "Platforms over-count, so the 1,885 figure is not a count of orders and should not be used for revenue or customers. The store count of 151 is the reliable one."
+          },
+          {
+            "severity": "info",
+            "text": "The warehouse holds only campaign-day rows, so the gap cannot be broken down to ad or creative level."
+          }
+        ],
+        "table": [
+          [
+            "Measure",
+            "Source",
+            "US Google, Sep 2026"
+          ],
+          [
+            "Purchases / orders",
+            "Google platform-reported",
+            "1885"
+          ],
+          [
+            "Orders",
+            "Store, last-click attributed to Google",
+            "151"
+          ]
+        ],
+        "chart": null
+      },
+      "estimated_cost_usd": 0.0368
+    }
+  ]
+}
