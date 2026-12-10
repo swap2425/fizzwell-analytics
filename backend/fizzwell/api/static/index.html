@@ -1843,7 +1843,7 @@
       return true;
     }
 
-    const INLINE_TOKEN_RE = /`([^`\n]+)`|(\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b|\b[a-z0-9]+(?:[-_][a-z0-9]+)*\.(?:md|db|sql|csv|json)\b|\bFZ-[A-Z]{2,5}-\d{1,3}\b|\b[A-Z]{4,}[0-9]{1,3}\b)/g;
+    const INLINE_TOKEN_RE = /`([^`\n]+)`|(\b[a-z0-9]+(?:[-_][a-z0-9]+)*\.(?:md|db|sql|csv|json)\b|\bFZ-[A-Z]{2,5}-\d{1,3}\b|\b[A-Z]{4,}[0-9]{1,3}\b)/g;
 
     function setFormattedText(targetEl, rawText, { withCaret = false } = {}) {
       const text = String(rawText ?? "");
@@ -2592,7 +2592,7 @@
       return /^[£$€+-]?[\d,]+(\.\d+)?%?$/.test(s);
     }
 
-    const MIN_CHART_POINTS = 3; // 2 points read better as a table than a chart
+    const MIN_CHART_POINTS = 2; // 2 categories can be a bar; trends and pies need 3 (checked below)
     const SUMMARY_ROW_RE = /^(total|all|combined|overall|change|delta|diff|difference|net change|q[1-4] total)\b|\b(total|combined)$|^[–—-]\s|\bof which\b|\bminus\b/i;
     const SUMMARY_COL_RE = /^(total|q[1-4] total|grand total|change|delta|diff|difference|decline|net change|share of decline)\b|\b(total|change|decline)\s*(\([^)]*\))?$/i;
     const RECORD_ID_RE = /\b[A-Z]{2,}\d{4,}\b|\d{4}-\d{2}-\d{2}T\d{2}:/;
@@ -2668,7 +2668,7 @@
       if (dataRows.length < MIN_CHART_POINTS) return null;
 
       const pivot = detectPivot(dataRows, textCols, headers);
-      if (pivot && pivot.periods.length < MIN_CHART_POINTS) return null; // e.g. 2 months x 2 markets stays a table
+      if (pivot && pivot.periods.length < 3) return null; // e.g. 2 months x 2 markets stays a table
       const labels = pivot ? pivot.periods : dataRows.map((r) =>
         textCols.map((ci) => String(r[ci] ?? "").trim()).filter(Boolean).join(" · ")
       );
@@ -2699,7 +2699,7 @@
         const hasX = parsed.some((p) => p && p.suffix.toLowerCase() === "x");
         const sum = nums.reduce((a, b) => a + b, 0);
         const pctShare = hasPct && sum >= 97 && sum <= 103;
-        const canPie = pos && dataRows.length <= 8 && !hasX && (pctShare || (!hasPct && !NON_ADDITIVE_HDR_RE.test(hdr)));
+        const canPie = pos && dataRows.length >= 3 && dataRows.length <= 8 && !hasX && (pctShare || (!hasPct && !NON_ADDITIVE_HDR_RE.test(hdr)));
 
         if (META_HDR_RE.test(hdr)) continue; // coverage/context columns, not metrics
         metrics.push({
@@ -2721,6 +2721,7 @@
         textCols.length === 1 &&
         new Set(labels).size === labels.length &&
         (TIME_HEADER_RE.test(headers[textCols[0]] || "") || timeMatches / labels.length >= 0.6);
+      if (isTime && labels.length < 3) return null; // two points can't show a trend
       const maxLabelLen = Math.max(...labels.map((l) => l.length));
       const preferHorizontal = !isTime && !pivot && (maxLabelLen > 14 || labels.length >= 6);
       const defaultMetricIdx = Math.max(0, metrics.findIndex((m) => !m.isMeta));
