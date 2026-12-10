@@ -235,6 +235,7 @@ def test_ui_chart_eligibility_rules() -> None:
         "total_row": [["Market", "Net revenue (£)"], ["UK", "£63,969"], ["US", "£40,484"], ["UK & US", "£104,453"]],
         "transposed": [["Metric", "UK"], ["New customers", "1,049"], ["CAC", "£41.97"], ["ROAS", "1.45x"]],
         "months": [["Month", "Spend (USD)"], ["Jul 2026", "6,937"], ["Aug 2026", "6,982"], ["Sep 2026", "7,373"]],
+        "two_months": [["Month", "Spend (USD)"], ["Aug 2026", "6,982"], ["Sep 2026", "7,373"]],
         "platforms": [["Platform", "Spend (USD)"], ["Google", "14,024"], ["TikTok", "6,982"], ["Meta", "24,945"]],
     }
     hdr = ["Market", "Month", "Paid spend (£)", "New customers", "CAC (£)", "Net revenue (£)", "AOV (£)", "Blended ROAS"]
@@ -247,7 +248,10 @@ def test_ui_chart_eligibility_rules() -> None:
     script += "o.units={cac_aov:u(2,4),cac_new:u(2,1),roas_cac:u(5,2),spend_rev:u(0,3)};"
     script += "o.series=buildSeries(t,[2,4]).map(s=>s.name);o.ticks=niceTicks(0,47.94);console.log(JSON.stringify(o));"
     out = json.loads(subprocess.run([node, "-e", script], capture_output=True, text=True, check=True).stdout)
-    assert out["two_rows"] is None and out["total_row"] is None and out["transposed"] is None
+    # 2 categories make a bar (a total row is dropped first); 2 periods can't show a trend
+    assert out["two_rows"] == {"n": 2, "line": False, "pivot": None}
+    assert out["total_row"] == {"n": 2, "line": False, "pivot": None}
+    assert out["two_months"] is None and out["transposed"] is None
     assert out["months"]["n"] == 3 and out["months"]["line"] is True
     assert out["platforms"]["n"] == 3 and out["platforms"]["line"] is False
     assert out["market_month"]["pivot"] == {"cats": ["UK", "US"], "time": True} and out["market_month"]["n"] == 3
